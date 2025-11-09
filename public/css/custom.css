@@ -1,0 +1,188 @@
+/* =========================================================
+   🌿 GLOBAL PAGE STRUCTURE
+   ========================================================= */
+html, body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(#FFFFFF, #D6FFD6);
+  font-family: "Poppins", sans-serif;
+}
+
+/* Make main take up all available space between navbar and footer */
+main {
+  flex: 1 0 auto;
+}
+
+/* =========================================================
+   🧩 HEADINGS & IMAGES
+   ========================================================= */
+h3, img {
+  color: #333;
+}
+
+/* =========================================================
+   🧱 CARD CONTAINER
+   ========================================================= */
+.card {
+  width: 410px;
+  padding: 40px;
+  border-radius: 3px;
+  box-shadow: 0 0 20px 0px rgba(0, 0, 0, 0.1);
+}
+
+/* =========================================================
+   📝 FORM STRUCTURE & PHASES
+   ========================================================= */
+
+/* Hide all form phases by default */
+.form-phase {
+  display: none;
+}
+.form-phase:first-child {
+  display: block;
+}
+
+/* Phase header */
+.form-phase h5 {
+  text-align: center;
+}
+
+/* =========================================================
+   💬 INPUT FIELDS
+   ========================================================= */
+.input-field {
+  position: relative;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.input-field input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  outline: none;
+  font-size: 14px;
+  background: #fff;
+  caret-color: black;
+  transition: border-color 0.3s;
+}
+
+.input-field input:focus {
+  border-bottom: solid 1px #325a0d;
+  box-shadow: 0 0 4px rgba(50, 90, 13, 0.2);
+}
+
+/* Floating label behavior */
+.input-field label {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: #999;
+  font-size: 14px;
+  pointer-events: none;
+  background: #fff;
+  padding: 0 4px;
+  transition: 0.2s ease all;
+}
+
+/* Move label up when focused or filled */
+.input-field input:focus ~ label,
+.input-field input:not(:placeholder-shown) ~ label {
+  top: -8px;
+  left: 10px;
+  font-size: 11px;
+  color: #333;
+}
+
+/* Red asterisk for required fields */
+.registration input[required] + label::after {
+  content: " *";
+  color: red;
+}
+
+/* =========================================================
+   🎨 BUTTONS
+   ========================================================= */
+form .btn {
+  /* width: 100%; */
+  outline: none;
+  border: none;
+  font-size: 14px;
+  background: none;
+  color: #1a3006;
+}
+
+form .btn:hover {
+  font-weight: bold;
+}
+
+.message{
+  font-size: 12px;
+}
+
+/* =========================================================
+   ⚡ INPUT STATES & EFFECTS
+   ========================================================= */
+input {
+  transition: border 0.3s ease;
+}
+
+input:focus {
+  outline: none;
+  border: none;
+}
+
+/* Remove the light blue autofill background */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0px 1000px white inset !important;
+  -webkit-text-fill-color: #333 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* =========================================================
+   💡 TRANSITIONS & ANIMATIONS
+   ========================================================= */
+.fade-page {
+  opacity: 0;
+  transition: opacity 0.01s ease-in-out; /* almost zero delay */
+}
+
+.fade-page.show {
+  opacity: 1;
+}
+
+/* =========================================================
+   ⚠️ ERROR STYLES
+   ========================================================= */
+.error-container {
+  background-color: #f8d7da;
+  color: #842029;
+  padding: 10px 15px;
+  border-radius: 3px;
+  border: none;
+  border-left: 3px solid #cf5b65;
+  text-align: center;
+}
+
+/* =========================================================
+   📜 FOOTER
+   ========================================================= */
+footer .container .text {
+  color: #8a8a8a;
+  font-size: 14px;
+}
