@@ -6,9 +6,11 @@ use App\Models\Announcement;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class AnnouncementController extends Controller
 {
+    use AuthorizesRequests;
     public function index()
     {
         $user = Auth::user();
