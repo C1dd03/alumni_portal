@@ -9,9 +9,14 @@
                     <h1 class="h3 mb-0 text-gray-800">Organization Management</h1>
                     <p class="text-muted">Manage organizations and their approval status</p>
                 </div>
-                <a href="{{ route('admin.organizations.create') }}" class="btn btn-primary">
-                    <i class="fas fa-plus"></i> Create Organization
-                </a>
+                <div class="d-flex gap-2">
+                    <a href="{{ route('admin.organizations.pending') }}" class="btn btn-warning">
+                        <i class="fas fa-clock"></i> Pending ({{ $pendingCount ?? 0 }})
+                    </a>
+                    <a href="{{ route('admin.organizations.create') }}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Create Organization
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -22,7 +27,7 @@
             <h6 class="m-0 font-weight-bold text-primary">Filters</h6>
         </div>
         <div class="card-body">
-            <form method="GET" action="{{ route('admin.organizations') }}">
+            <form method="GET" action="{{ route('admin.organizations.index') }}">
                 <div class="row">
                     <div class="col-md-4">
                         <label for="status">Status</label>
@@ -42,7 +47,7 @@
                         <label>&nbsp;</label>
                         <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-primary">Apply Filters</button>
-                            <a href="{{ route('admin.organizations') }}" class="btn btn-secondary">Clear</a>
+                            <a href="{{ route('admin.organizations.index') }}" class="btn btn-secondary">Clear</a>
                         </div>
                     </div>
                 </div>
@@ -83,41 +88,44 @@
                                     <td>{{ $org->created_at->format('M d, Y') }}</td>
                                     <td>
                                         <div class="btn-group" role="group">
+                                            <div class="btn-group btn-group-sm" role="group">
                                             @if(!$org->is_approved)
                                                 <form action="{{ route('admin.organizations.approve', $org) }}" method="POST" class="d-inline">
                                                     @csrf
                                                     @method('PUT')
-                                                    <button type="submit" class="btn btn-success btn-sm" 
-                                                            onclick="return confirm('Approve this organization?')">
-                                                        Approve
+                                                    <button type="submit" class="btn btn-success" 
+                                                            onclick="return confirm('Approve this organization?')" title="Approve">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <form action="{{ route('admin.organizations.reject', $org) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <button type="submit" class="btn btn-warning" 
+                                                            onclick="return confirm('Reject this organization?')" title="Reject">
+                                                        <i class="fas fa-times"></i>
                                                     </button>
                                                 </form>
                                             @endif
                                             
-                                            <a href="{{ route('admin.organizations.edit', $org) }}" class="btn btn-info btn-sm">
-                                                Edit
+                                            <a href="{{ route('admin.organizations.show', $org) }}" class="btn btn-info" title="View">
+                                                <i class="fas fa-eye"></i>
                                             </a>
                                             
-                                            <form action="{{ route('admin.organizations.toggle_approval', $org) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                @method('PUT')
-                                                @php
-                                                    $confirmMessage = $org->is_approved ? 'Deactivate this organization?' : 'Activate this organization?';
-                                                @endphp
-                                                <button type="submit" class="btn btn-warning btn-sm"
-                                                        onclick="return confirm('{{ $confirmMessage }}')">
-                                                    {{ $org->is_approved ? 'Deactivate' : 'Activate' }}
-                                                </button>
-                                            </form>
+                                            <a href="{{ route('admin.organizations.edit', $org) }}" class="btn btn-secondary" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
                                             
-                                            <form action="{{ route('admin.organizations.delete', $org) }}" method="POST" class="d-inline">
+                                            <form action="{{ route('admin.organizations.destroy', $org) }}" method="POST" class="d-inline">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-danger btn-sm" 
-                                                        onclick="return confirm('Delete this organization permanently?')">
-                                                    Delete
+                                                <button type="submit" class="btn btn-danger" 
+                                                        onclick="return confirm('Delete this organization permanently?')" title="Delete">
+                                                    <i class="fas fa-trash"></i>
                                                 </button>
                                             </form>
+                                        </div>
                                         </div>
                                     </td>
                                 </tr>

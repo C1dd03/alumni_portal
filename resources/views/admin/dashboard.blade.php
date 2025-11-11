@@ -83,22 +83,22 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-3 mb-3">
-                        <a href="{{ route('admin.users') }}" class="btn btn-primary btn-block">
+                        <a href="{{ route('admin.users.index') }}" class="btn btn-primary btn-block">
                             <i class="fas fa-users mr-2"></i>Manage Users
                         </a>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <a href="{{ route('admin.organizations') }}" class="btn btn-info btn-block">
+                        <a href="{{ route('admin.organizations.index') }}" class="btn btn-info btn-block">
                             <i class="fas fa-building mr-2"></i>Manage Organizations
                         </a>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <a href="{{ route('admin.users', ['is_approved' => 'pending']) }}" class="btn btn-warning btn-block">
+                        <a href="{{ route('admin.users.pending') }}" class="btn btn-warning btn-block">
                             <i class="fas fa-user-clock mr-2"></i>Pending Users ({{ $stats['pending_users'] }})
                         </a>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <a href="{{ route('admin.organizations', ['is_approved' => 'pending']) }}" class="btn btn-secondary btn-block">
+                        <a href="{{ route('admin.organizations.pending') }}" class="btn btn-secondary btn-block">
                             <i class="fas fa-building mr-2"></i>Pending Organizations ({{ $stats['pending_organizations'] }})
                         </a>
                     </div>
@@ -131,12 +131,12 @@
                         <tbody>
                             @forelse(\App\Models\User::where('is_approved', false)->latest()->take(5)->get() as $user)
                                 <tr>
-                                    <td>{{ $user->name }}</td>
+                                    <td>{{ $user->full_name }}</td>
                                     <td>{{ $user->email }}</td>
-                                    <td><span class="badge bg-secondary">{{ ucfirst($user->role) }}</span></td>
+                                    <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $user->role)) }}</span></td>
                                     <td>{{ $user->created_at->format('M d, Y') }}</td>
                                     <td>
-                                        <a href="{{ route('admin.users', ['search' => $user->email]) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                        <a href="{{ route('admin.users.show', $user) }}" class="btn btn-sm btn-outline-primary">View</a>
                                     </td>
                                 </tr>
                             @empty

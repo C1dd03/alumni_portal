@@ -5,7 +5,7 @@
     <div class="row mb-4">
         <div class="col-12">
             <div class="d-flex align-items-center">
-                <a href="{{ route('admin.organizations') }}" class="btn btn-secondary mr-3">
+                <a href="{{ route('admin.organizations.index') }}" class="btn btn-secondary mr-3">
                     <i class="fas fa-arrow-left"></i> Back
                 </a>
                 <div>
@@ -112,7 +112,7 @@
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-save"></i> Update Organization
                             </button>
-                            <a href="{{ route('admin.organizations') }}" class="btn btn-secondary">Cancel</a>
+                            <a href="{{ route('admin.organizations.index') }}" class="btn btn-secondary">Cancel</a>
                         </div>
                     </form>
                 </div>

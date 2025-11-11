@@ -44,4 +44,26 @@ class User extends Authenticatable
         $middleName = $this->middle_name ? " {$this->middle_name} " : ' ';
         return "{$this->first_name}{$middleName}{$this->last_name}";
     }
+
+    public function eventRegistrations()
+    {
+        return $this->hasMany(EventRegistration::class);
+    }
+
+    public function registeredEvents()
+    {
+        return $this->belongsToMany(Event::class, 'event_registrations')
+                    ->withPivot('status', 'registered_at')
+                    ->withTimestamps();
+    }
+
+    public function announcements()
+    {
+        return $this->hasMany(Announcement::class, 'posted_by');
+    }
+
+    public function auditLogs()
+    {
+        return $this->hasMany(AuditLog::class);
+    }
 }

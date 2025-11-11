@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -86,6 +87,8 @@ class AuthController extends Controller
         'employment_status' => $request->employment_status,
     ]);
 
+    AuditLog::log('user_registration', "New alumni registration: {$user->email}", $user, $user->id);
+
     return redirect()->route('alumni.login')->with('success', 'Registration submitted — waiting for admin approval.');
 }
 
@@ -109,6 +112,8 @@ class AuthController extends Controller
                 return back()->with('error', 'Your account is not yet approved by admin.');
             }
 
+            AuditLog::log('user_login', "User logged in: {$user->email}", $user);
+
             // Redirect based on role
             switch ($user->role) {
                 case 'admin':
@@ -126,6 +131,10 @@ class AuthController extends Controller
     // Handle logout
     public function logout()
     {
+        $user = Auth::user();
+        if ($user) {
+            AuditLog::log('user_logout', "User logged out: {$user->email}", $user);
+        }
         Auth::logout();
         return redirect()->route('alumni.login')->with('success', 'You have been logged out.');
     }

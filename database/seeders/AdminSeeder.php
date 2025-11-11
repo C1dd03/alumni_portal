@@ -13,7 +13,9 @@ class AdminSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'admin@alumniportal.com'],
             [
-                'name' => 'System Administrator',
+                'first_name' => 'System',
+                'middle_name' => null,
+                'last_name' => 'Administrator',
                 'password' => Hash::make('admin123'),
                 'role' => 'admin',
                 'is_approved' => true,

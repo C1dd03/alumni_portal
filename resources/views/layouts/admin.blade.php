@@ -26,24 +26,39 @@
         </li>
 
         <li class="nav-item">
-          <a href="{{ route('admin.users') }}" 
+          <a href="{{ route('admin.users.index') }}" 
              class="nav-link text-light {{ request()->routeIs('admin.users*') ? 'active bg-success' : '' }}">
              <i class="bi bi-people"></i> Users
           </a>
         </li>
 
         <li class="nav-item">
-          <a href="{{ route('admin.organizations') }}" 
+          <a href="{{ route('admin.organizations.index') }}" 
              class="nav-link text-light {{ request()->routeIs('admin.organizations*') ? 'active bg-success' : '' }}">
              <i class="bi bi-building"></i> Organizations
           </a>
         </li>
 
-        <li class="nav-item"><a href="#" class="nav-link text-light"><i class="bi bi-calendar-event"></i> Events</a></li>
-        <li class="nav-item"><a href="#" class="nav-link text-light"><i class="bi bi-megaphone"></i> Announcements</a></li>
-        <li class="nav-item"><a href="#" class="nav-link text-light"><i class="bi bi-briefcase"></i> Jobs</a></li>
-        <li class="nav-item"><a href="#" class="nav-link text-light"><i class="bi bi-bar-chart"></i> Reports</a></li>
-        <li class="nav-item"><a href="#" class="nav-link text-light"><i class="bi bi-gear"></i> Settings</a></li>
+        <li class="nav-item">
+          <a href="{{ route('admin.events.index') }}" 
+             class="nav-link text-light {{ request()->routeIs('admin.events*') ? 'active bg-success' : '' }}">
+             <i class="bi bi-calendar-event"></i> Events
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{{ route('admin.announcements.index') }}" 
+             class="nav-link text-light {{ request()->routeIs('admin.announcements*') ? 'active bg-success' : '' }}">
+             <i class="bi bi-megaphone"></i> Announcements
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{{ route('admin.reports.index') }}" 
+             class="nav-link text-light {{ request()->routeIs('admin.reports*') ? 'active bg-success' : '' }}">
+             <i class="bi bi-bar-chart"></i> Reports
+          </a>
+        </li>
 
         <li class="nav-item mt-3">
           <form action="{{ route('logout') }}" method="POST">

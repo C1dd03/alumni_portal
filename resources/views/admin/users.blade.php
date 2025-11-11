@@ -8,8 +8,8 @@
                 <h1 class="h3 mb-0 text-gray-800">User Management</h1>
                 <p class="text-muted">Manage alumni users, approve registrations, and control access</p>
             </div>
-            <a href="{{ route('admin.users.subadmin.create') }}" class="btn btn-primary">
-                <i class="fas fa-user-plus"></i> Create Sub-Admin
+            <a href="{{ route('admin.users.create') }}" class="btn btn-primary">
+                <i class="fas fa-user-plus"></i> Create User
             </a>
         </div>
     </div>
@@ -20,7 +20,7 @@
             <h6 class="m-0 font-weight-bold text-primary">Filters</h6>
         </div>
         <div class="card-body">
-            <form method="GET" action="{{ route('admin.users') }}">
+            <form method="GET" action="{{ route('admin.users.index') }}">
                 <div class="row">
                     <div class="col-md-3">
                         <label for="role">Role</label>
@@ -60,7 +60,7 @@
                 <div class="row mt-3">
                     <div class="col-12">
                         <button type="submit" class="btn btn-primary">Apply Filters</button>
-                        <a href="{{ route('admin.users') }}" class="btn btn-secondary">Clear</a>
+                        <a href="{{ route('admin.users.index') }}" class="btn btn-secondary">Clear</a>
                     </div>
                 </div>
             </form>
@@ -102,35 +102,36 @@
                                     <td>{{ $user->created_at->format('M d, Y') }}</td>
                                     <td>
                                         <div class="btn-group" role="group">
+                                            <a href="{{ route('admin.users.show', $user) }}" class="btn btn-info btn-sm" title="View">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            
                                             @if(!$user->is_approved)
                                                 <form action="{{ route('admin.users.approve', $user) }}" method="POST" class="d-inline">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit" class="btn btn-success btn-sm" 
-                                                            onclick="return confirm('Approve this user?')">
-                                                        Approve
+                                                            onclick="return confirm('Approve this user?')" title="Approve">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <form action="{{ route('admin.users.reject', $user) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <button type="submit" class="btn btn-warning btn-sm"
+                                                            onclick="return confirm('Deactivate this user?')" title="Deactivate">
+                                                        <i class="fas fa-ban"></i>
                                                     </button>
                                                 </form>
                                             @endif
                                             
-                                            <form action="{{ route('admin.users.deactivate', $user) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                @method('PUT')
-                                                @php
-                                                    $confirmMessage = $user->is_approved ? 'Deactivate this user?' : 'Activate this user?';
-                                                @endphp
-                                                <button type="submit" class="btn btn-warning btn-sm"
-                                                        onclick="return confirm('{{ $confirmMessage }}')">
-                                                    {{ $user->is_approved ? 'Deactivate' : 'Activate' }}
-                                                </button>
-                                            </form>
-                                            
-                                            <form action="{{ route('admin.users.delete', $user) }}" method="POST" class="d-inline">
+                                            <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="d-inline">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-danger btn-sm" 
-                                                        onclick="return confirm('Delete this user permanently?')">
-                                                    Delete
+                                                        onclick="return confirm('Delete this user permanently?')" title="Delete">
+                                                    <i class="fas fa-trash"></i>
                                                 </button>
                                             </form>
                                         </div>
