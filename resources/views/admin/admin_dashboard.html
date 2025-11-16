@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>admin dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <i class="bi bi-shield-check"></i>
+            <span> ADMINISTRATOR</span>
+        </div>
+        <nav>
+            <a href="#" class="nav-item active" data-page="dashboard">
+                <i class="bi bi-speedometer2"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-page="users">
+                <i class="bi bi-people"></i>
+                <span>User Accounts</span>
+            </a>
+            <a href="#" class="nav-item" data-page="admins">
+                <i class="bi bi-person-badge"></i>
+                <span>Sub-Admin Management</span>
+            </a>
+            <a href="#" class="nav-item" data-page="organizations">
+                <i class="bi bi-building"></i>
+                <span>Organization Management</span>
+            </a>
+            <a href="#" class="nav-item" data-page="events">
+                <i class="bi bi-calendar-event"></i>
+                <span>Event Management</span>
+            </a>
+            <a href="#" class="nav-item" data-page="announcements">
+                <i class="bi bi-megaphone"></i>
+                <span>Announcements</span>
+            </a>
+            <a href="#" class="nav-item" data-page="reports">
+                <i class="bi bi-file-earmark-text"></i>
+                <span>System Reports</span>
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div id="dashboard" class="page-section active">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p class="text-muted mb-0">Welcome back, Admin!</p>
+                </div>
+                <div>
+                    <button class="btn btn-add-admin" data-bs-toggle="modal" data-bs-target="#addAdminModal">
+                        <i class="bi bi-plus-circle"></i> Add New Admin
+                    </button>
+                    <button class="btn btn-reset-password" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+                        <i class="bi bi-key"></i> Reset Password
+                    </button>
+                    <button class="btn btn-view-logs" data-bs-toggle="modal" data-bs-target="#systemLogsModal">
+                        <i class="bi bi-journal-text"></i> View Logs
+                    </button>
+                </div>
+            </div>
+
+            <div class="role-card">
+                <h2>Role Summary</h2>
+                <p>The University Admin is the highest-level authority in the system. This role is responsible for managing user accounts, overseeing organizations, controlling event publications, ensuring data accuracy, and maintaining overall system integrity. The Admin has access to all system-level analytics, security logs, reports, and configuration settings. They ensure that alumni, organizations, and sub-admin operations comply with university standards and regulations.</p>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>12,458</h3>
+                        <p class="text-muted mb-0">Total Registered Alumni</p>
+                        <small class="text-muted">by department/batch</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>48</h3>
+                        <p class="text-muted mb-0">Total Organizations</p>
+                        <small class="text-muted">Active & Verified</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>126</h3>
+                        <p class="text-muted mb-0">Pending Alumni Verifications</p>
+                        <small class="text-muted">Requires Review</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>87.5%</h3>
+                        <p class="text-muted mb-0">System Engagement Rate</p>
+                        <small class="text-muted">Last 30 Days</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-list">
+                <h3 class="mb-4">Pending Actions</h3>
+                <div class="action-item">
+                    <i class="bi bi-exclamation-circle"></i>
+                    <div>
+                        <strong>Review new alumni registrations</strong>
+                        <p class="text-muted mb-0">15 new registrations pending verification</p>
+                    </div>
+                </div>
+                <div class="action-item">
+                    <i class="bi bi-building-add"></i>
+                    <div>
+                        <strong>Approve organization requests</strong>
+                        <p class="text-muted mb-0">3 new organization applications</p>
+                    </div>
+                </div>
+                <div class="action-item">
+                    <i class="bi bi-shield-exclamation"></i>
+                    <div>
+                        <strong>Monitor suspicious activity</strong>
+                        <p class="text-muted mb-0">2 flagged accounts require attention</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="stats-card">
+                        <h4><i class="bi bi-shield-check"></i> System Security Status</h4>
+                        <div class="progress mt-3 mb-3">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 92%" aria-valuenow="92" aria-valuemin="0" aria-valuemax="100">92% Secure</div>
+                        </div>
+                        <p class="text-muted mb-0">Last security scan: Today, 8:30 AM</p>
+                        <small class="text-muted">All systems operational</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="stats-card">
+                        <h4><i class="bi bi-clock-history"></i> Recent System Activity</h4>
+                        <div class="mt-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>New alumni registrations</span>
+                                <span class="badge bg-info">15</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Organization requests</span>
+                                <span class="badge bg-warning">3</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>System alerts</span>
+                                <span class="badge bg-success">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cta-card">
+                <h2>ANNOUNCEMENT & COMMUNICATION CONTROL</h2>
+                <p>Publish system-wide announcements that appear on every user dashboard or send targeted notifications to specific groups.</p>
+                <button class="btn btn-cta">Go to Communication Control</button>
+            </div>
+        </div>
+
+        <div id="users" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>User Account Management</h1>
+                    <p class="text-muted mb-0">Review, approve, deactivate, or permanently delete alumni accounts</p>
+                </div>
+                <button class="btn btn-add-admin" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                    <i class="bi bi-plus-circle"></i> Add New User
+                </button>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>15</h3>
+                        <p class="text-muted mb-0">Pending Verification</p>
+                        <small class="text-muted">Requires review</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>8</h3>
+                        <p class="text-muted mb-0">Flagged Accounts</p>
+                        <small class="text-muted">Requires attention</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>42</h3>
+                        <p class="text-muted mb-0">Password Resets</p>
+                        <small class="text-muted">This month</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>3</h3>
+                        <p class="text-muted mb-0">Role Changes</p>
+                        <small class="text-muted">This week</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-table">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#001</td>
+                            <td>John Doe</td>
+                            <td>john.doe@university.edu</td>
+                            <td>Computer Science</td>
+                            <td><span class="badge bg-success">Active</span></td>
+                            <td>
+                                <div class="table-actions">
+                                    <button class="btn-action btn-edit"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn-action btn-delete"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>#002</td>
+                            <td>Jane Smith</td>
+                            <td>jane.smith@university.edu</td>
+                            <td>Business Administration</td>
+                            <td><span class="badge bg-warning">Pending</span></td>
+                            <td>
+                                <div class="table-actions">
+                                    <button class="btn-action btn-edit"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn-action btn-delete"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="admins" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Sub-Admin Management</h1>
+                    <p class="text-muted mb-0">Register organizations, assign representatives, and oversee all sub-admin actions</p>
+                </div>
+                <button class="btn btn-add-admin" data-bs-toggle="modal" data-bs-target="#addAdminModal">
+                    <i class="bi bi-plus-circle"></i> Add New Admin
+                </button>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>24</h3>
+                        <p class="text-muted mb-0">Active Sub-Admins</p>
+                        <small class="text-muted">Across all departments</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>156</h3>
+                        <p class="text-muted mb-0">Total Actions Today</p>
+                        <small class="text-muted">Events, announcements, updates</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>5</h3>
+                        <p class="text-muted mb-0">Pending Approvals</p>
+                        <small class="text-muted">Requires review</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-table">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Department</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#A001</td>
+                            <td>Admin User 1</td>
+                            <td>admin1@university.edu</td>
+                            <td>Department Admin</td>
+                            <td>IT Department</td>
+                            <td>
+                                <div class="table-actions">
+                                    <button class="btn-action btn-edit"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn-action btn-delete"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="organizations" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Organization Management</h1>
+                    <p class="text-muted mb-0">Approve, edit, suspend organizations and monitor their activities</p>
+                </div>
+                <button class="btn btn-add-admin" data-bs-toggle="modal" data-bs-target="#addOrganizationModal">
+                    <i class="bi bi-plus-circle"></i> Add Organization
+                </button>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>48</h3>
+                        <p class="text-muted mb-0">Total Organizations</p>
+                        <small class="text-muted">Active & Verified</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>3</h3>
+                        <p class="text-muted mb-0">Pending Approval</p>
+                        <small class="text-muted">Requires review</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>2</h3>
+                        <p class="text-muted mb-0">Suspended</p>
+                        <small class="text-muted">Policy violations</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>12</h3>
+                        <p class="text-muted mb-0">New This Month</p>
+                        <small class="text-muted">Recent registrations</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>Computer Science Club</h3>
+                        <p class="text-muted mb-0">Members: 150</p>
+                        <small class="text-muted">Status: Active</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>Business Association</h3>
+                        <p class="text-muted mb-0">Members: 200</p>
+                        <small class="text-muted">Status: Active</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>Arts Society</h3>
+                        <p class="text-muted mb-0">Members: 100</p>
+                        <small class="text-muted">Status: Pending</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="events" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Event Management</h1>
+                    <p class="text-muted mb-0">Create university-wide events, approve proposals, and review attendance</p>
+                </div>
+                <button class="btn btn-add-admin" data-bs-toggle="modal" data-bs-target="#addEventModal">
+                    <i class="bi bi-plus-circle"></i> Create Event
+                </button>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>24</h3>
+                        <p class="text-muted mb-0">Upcoming Events</p>
+                        <small class="text-muted">Next 30 days</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>7</h3>
+                        <p class="text-muted mb-0">Pending Approval</p>
+                        <small class="text-muted">Requires review</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>1,847</h3>
+                        <p class="text-muted mb-0">Total Attendees</p>
+                        <small class="text-muted">This month</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>92%</h3>
+                        <p class="text-muted mb-0">Attendance Rate</p>
+                        <small class="text-muted">Last 30 days</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="event-card">
+                        <div class="event-date">
+                            <h4>15</h4>
+                            <p>January 2024</p>
+                        </div>
+                        <h5>Annual Tech Conference</h5>
+                        <p class="text-muted">Main Auditorium</p>
+                        <p>Join us for the annual technology conference featuring industry leaders.</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="event-card">
+                        <div class="event-date">
+                            <h4>20</h4>
+                            <p>January 2024</p>
+                        </div>
+                        <h5>Alumni Meet & Greet</h5>
+                        <p class="text-muted">Conference Hall</p>
+                        <p>Connect with fellow alumni and share your experiences.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="announcements" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Announcement & Communication Control</h1>
+                    <p class="text-muted mb-0">Publish system-wide announcements and send targeted notifications</p>
+                </div>
+                <button class="btn btn-add-admin" data-bs-toggle="modal" data-bs-target="#addAnnouncementModal">
+                    <i class="bi bi-plus-circle"></i> New Announcement
+                </button>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>8</h3>
+                        <p class="text-muted mb-0">Active Announcements</p>
+                        <small class="text-muted">Currently displayed</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>12,458</h3>
+                        <p class="text-muted mb-0">Total Reach</p>
+                        <small class="text-muted">Last 30 days</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <h3>3</h3>
+                        <p class="text-muted mb-0">Scheduled</p>
+                        <small class="text-muted">To be published</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="announcement-card">
+                <h5>Spring Semester Registration Open</h5>
+                <p class="text-muted">Posted on: January 10, 2024</p>
+                <p>Registration for the Spring 2024 semester is now open. Please complete your registration before the deadline.</p>
+            </div>
+
+            <div class="announcement-card">
+                <h5>Campus Safety Update</h5>
+                <p class="text-muted">Posted on: January 8, 2024</p>
+                <p>New safety measures have been implemented across campus. Please review the updated guidelines.</p>
+            </div>
+        </div>
+
+        <div id="reports" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Data Analytics & System Reporting</h1>
+                    <p class="text-muted mb-0">Generate analytical reports and monitor system security</p>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>24</h3>
+                        <p class="text-muted mb-0">Reports Generated</p>
+                        <small class="text-muted">This month</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>100%</h3>
+                        <p class="text-muted mb-0">System Uptime</p>
+                        <small class="text-muted">Last 30 days</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>3</h3>
+                        <p class="text-muted mb-0">Security Alerts</p>
+                        <small class="text-muted">This week</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>Daily</h3>
+                        <p class="text-muted mb-0">Backup Schedule</p>
+                        <small class="text-muted">Last: Today 2:00 AM</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="report-card">
+                        <div>
+                            <h5><i class="bi bi-people"></i> Alumni Analytics</h5>
+                            <p class="text-muted mb-0">Total registered alumni by department, batch, and year</p>
+                            <small class="text-muted">Last generated: January 15, 2024</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary">Generate Report</button>
+                            <button class="btn btn-outline-secondary">Download CSV</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="report-card">
+                        <div>
+                            <h5><i class="bi bi-graph-up"></i> Engagement Analytics</h5>
+                            <p class="text-muted mb-0">Engagement levels across events and activities</p>
+                            <small class="text-muted">Last generated: January 14, 2024</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary">Generate Report</button>
+                            <button class="btn btn-outline-secondary">Download PDF</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="report-card">
+                        <div>
+                            <h5><i class="bi bi-building"></i> Organization Performance</h5>
+                            <p class="text-muted mb-0">Activity performance across all organizations</p>
+                            <small class="text-muted">Last generated: January 14, 2024</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary">Generate Report</button>
+                            <button class="btn btn-outline-secondary">Download CSV</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="report-card">
+                        <div>
+                            <h5><i class="bi bi-calendar-check"></i> Event Attendance</h5>
+                            <p class="text-muted mb-0">Event turnout and attendance rates</p>
+                            <small class="text-muted">Last generated: January 13, 2024</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary">Generate Report</button>
+                            <button class="btn btn-outline-secondary">Download PDF</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="report-card">
+                        <div>
+                            <h5><i class="bi bi-shield-check"></i> Security Audit</h5>
+                            <p class="text-muted mb-0">System security logs and suspicious activities</p>
+                            <small class="text-muted">Last generated: January 15, 2024</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary">Generate Report</button>
+                            <button class="btn btn-outline-secondary">Download CSV</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="report-card">
+                        <div>
+                            <h5><i class="bi bi-gear"></i> System Health</h5>
+                            <p class="text-muted mb-0">System performance, uptime, and maintenance logs</p>
+                            <small class="text-muted">Last generated: January 15, 2024</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary">Generate Report</button>
+                            <button class="btn btn-outline-secondary">Download PDF</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addAdminModal" tabindex="-1" aria-labelledby="addAdminModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addAdminModalLabel">Add New Administrator</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addAdminForm">
+                        <div class="mb-3">
+                            <label for="adminName" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="adminName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="adminEmail" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="adminEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="adminDepartment" class="form-label">Department</label>
+                            <select class="form-select" id="adminDepartment" required>
+                                <option value="">Select Department</option>
+                                <option value="IT">Information Technology</option>
+                                <option value="HR">Human Resources</option>
+                                <option value="Academic">Academic Affairs</option>
+                                <option value="Finance">Finance</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="adminRole" class="form-label">Admin Role</label>
+                            <select class="form-select" id="adminRole" required>
+                                <option value="">Select Role</option>
+                                <option value="super">Super Admin</option>
+                                <option value="department">Department Admin</option>
+                                <option value="support">Support Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="adminPhone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="adminPhone" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="adminPassword" class="form-label">Temporary Password</label>
+                            <input type="password" class="form-control" id="adminPassword" required>
+                            <div class="password-strength" id="passwordStrength"></div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAdminForm()">Create Admin Account</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script  src="script.js"></script>
+
+
+</body>
+</html>

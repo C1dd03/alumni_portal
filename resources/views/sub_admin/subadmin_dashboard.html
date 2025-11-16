@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sub admin dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <i class="bi bi-building"></i>
+            <span> ORGANIZATION ADMIN</span>
+        </div>
+        <nav>
+            <a href="#" class="nav-item active" data-page="dashboard">
+                <i class="bi bi-speedometer2"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-page="profile">
+                <i class="bi bi-person-circle"></i>
+                <span>Organization Profile</span>
+            </a>
+            <a href="#" class="nav-item" data-page="members">
+                <i class="bi bi-people"></i>
+                <span>Member Management</span>
+            </a>
+            <a href="#" class="nav-item" data-page="events">
+                <i class="bi bi-calendar-plus"></i>
+                <span>Event Creation</span>
+            </a>
+            <a href="#" class="nav-item" data-page="university-events">
+                <i class="bi bi-calendar-check"></i>
+                <span>University Events</span>
+            </a>
+            <a href="#" class="nav-item" data-page="attendance">
+                <i class="bi bi-clipboard-check"></i>
+                <span>Attendance Tracking</span>
+            </a>
+            <a href="#" class="nav-item" data-page="announcements">
+                <i class="bi bi-megaphone"></i>
+                <span>Announcements</span>
+            </a>
+            <a href="#" class="nav-item" data-page="reports">
+                <i class="bi bi-file-earmark-text"></i>
+                <span>Reporting & Analytics</span>
+            </a>
+            <a href="#" class="nav-item" data-page="collaboration">
+                <i class="bi bi-people"></i>
+
+                <span>Collaboration</span>
+            </a>
+        </nav>
+    </div>
+
+
+    <div class="main-content">
+    
+        <div id="dashboard" class="page-section active">
+            <div class="dashboard-header">
+                <h1>Dashboard</h1>
+                <p class="text-muted mb-0">Welcome back, Computer Science Club Admin!</p>
+            </div>
+
+            <div class="role-card">
+                <h2>Role Summary</h2>
+                <p>The Sub-Administrator represents a department, school club, or student/alumni organization. They manage members who were affiliated with their group and handle organization-specific events, announcements, and engagement activities. They act as middle managers between the main University Admin and the Alumni Users connected to their organization.</p>
+                <p class="mt-3"><strong>Key Responsibilities:</strong> Organization profile management, member tracking, event creation, university event proposals, attendance tracking, organization announcements, reporting, and collaboration with the University Admin.</p>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>245</h3>
+                        <p class="text-muted mb-0">Total Active Members</p>
+                        <small class="text-muted">Current Semester</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>5</h3>
+                        <p class="text-muted mb-0">Upcoming Events</p>
+                        <small class="text-muted">Next 30 Days</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>3</h3>
+                        <p class="text-muted mb-0">Pending Proposals</p>
+                        <small class="text-muted">For Approval</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <h3>78.5%</h3>
+                        <p class="text-muted mb-0">Engagement Rate</p>
+                        <small class="text-muted">Last 30 Days</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="activity-list">
+                <h3 class="mb-4">Latest Organization Activity</h3>
+                <div class="activity-item">
+                    <i class="bi bi-person-plus"></i>
+                    <div>
+                        <strong>New member registered</strong>
+                        <p class="text-muted mb-0">Sarah Johnson joined the organization</p>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <i class="bi bi-calendar-event"></i>
+                    <div>
+                        <strong>Event created</strong>
+                        <p class="text-muted mb-0">Annual Alumni Mixer scheduled for February 15</p>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <i class="bi bi-megaphone"></i>
+                    <div>
+                        <strong>Announcement published</strong>
+                        <p class="text-muted mb-0">Next meeting date announced to members</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="stats-card">
+                        <h4><i class="bi bi-calendar-check"></i> Upcoming Deadlines</h4>
+                        <div class="mt-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Event proposal submission</span>
+                                <span class="badge bg-warning">3 days</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Monthly report due</span>
+                                <span class="badge bg-info">5 days</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Member verification deadline</span>
+                                <span class="badge bg-success">7 days</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="stats-card">
+                        <h4><i class="bi bi-graph-up"></i> Performance Metrics</h4>
+                        <div class="progress mt-3 mb-2">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 78%" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100">78% Engagement Rate</div>
+                        </div>
+                        <div class="progress mb-3">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: 85%" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100">85% Member Retention</div>
+                        </div>
+                        <p class="text-muted mb-0">Performance above organizational average</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cta-card">
+                <h2>EVENT CREATION & MANAGEMENT</h2>
+                <p>Create organization-level events or submit university-wide event proposals for approval</p>
+                <button class="btn btn-cta" data-bs-toggle="modal" data-bs-target="#createEventModal">Go to Event Creator</button>
+            </div>
+        </div>
+
+
+        <div id="profile" class="page-section">
+            <div class="dashboard-header">
+                <h1>Organization Profile Management</h1>
+                <p class="text-muted mb-0">Customize organization details, logo, and maintain branding consistency</p>
+            </div>
+
+            <div class="org-profile">
+                <h3>Organization Information</h3>
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Organization Name</label>
+                            <input type="text" class="form-control" value="Computer Science Club">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Contact Email</label>
+                            <input type="email" class="form-control" value="csclub@university.edu">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" value="+1 234 567 8900">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Organization Logo</label>
+                            <input type="file" class="form-control" accept="image/*">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" rows="3">A community for computer science enthusiasts to learn, share, and grow together.</textarea>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary">Save Changes</button>
+            </div>
+        </div>
+
+     
+        <div id="members" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Member Management</h1>
+                    <p class="text-muted mb-0">View, track, and assist alumni members affiliated with your organization</p>
+                </div>
+                <button class="btn btn-cta" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+                    <i class="bi bi-plus-circle"></i> Add New Member
+                </button>
+            </div>
+
+            <div class="member-table">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Course</th>
+                                <th>Batch</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>#001</td>
+                                <td>John Doe</td>
+                                <td>john.doe@university.edu</td>
+                                <td>Computer Science</td>
+                                <td>2023</td>
+                                <td><span class="member-status active">Active</span></td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-view" data-bs-toggle="modal" data-bs-target="#viewMemberModal" onclick="viewMember('John Doe', '#001')">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn-action btn-edit" data-bs-toggle="modal" data-bs-target="#editMemberModal" onclick="editMember('John Doe', '#001')">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn-action btn-delete" onclick="deleteMember('#001')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="events" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Event Creation & Publication</h1>
+                    <p class="text-muted mb-0">Create organization-level events with venue, date, time, and target member settings</p>
+                </div>
+                <button class="btn btn-cta" data-bs-toggle="modal" data-bs-target="#createEventModal">
+                    <i class="bi bi-plus-circle"></i> Create New Event
+                </button>
+            </div>
+
+            <div class="event-card">
+                <div class="event-header">
+                    <div>
+                        <h5 class="event-title">Annual Tech Meetup</h5>
+                        <span class="event-status active">Active</span>
+                    </div>
+                    <div>
+                        <span class="event-date">February 15, 2024</span>
+                        <div class="table-actions">
+                            <button class="btn-action btn-edit" data-bs-toggle="modal" data-bs-target="#editEventModal" onclick="editEvent('Annual Tech Meetup')">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn-action btn-delete" onclick="deleteEvent('Annual Tech Meetup')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <p>Join us for our annual technology meetup featuring industry speakers and networking opportunities.</p>
+            </div>
+        </div>
+
+  
+        <div id="university-events" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>University Event Proposals</h1>
+                    <p class="text-muted mb-0">Draft, submit, and track university-wide events requiring admin approval</p>
+                </div>
+                <button class="btn btn-cta" data-bs-toggle="modal" data-bs-target="#submitEventModal">
+                    <i class="bi bi-plus-circle"></i> Submit New Event
+                </button>
+            </div>
+
+            <div class="event-table">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Event Name</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Submitted By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Spring Festival</td>
+                                <td>2024-02-01</td>
+                                <td><span class="event-status pending">Pending Approval</span></td>
+                                <td>Computer Science Club</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-view" data-bs-toggle="modal" data-bs-target="#viewUniversityEventModal" onclick="viewUniversityEvent('Spring Festival')">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn-action btn-edit" onclick="editUniversityEvent('Spring Festival')">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="attendance" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Attendance & Participation Tracking</h1>
+                    <p class="text-muted mb-0">Access event registrants, mark attendance, and close events as completed</p>
+                </div>
+            </div>
+
+            <div class="attendance-list">
+                <h3>Annual Tech Meetup - Attendees</h3>
+                <div class="attendance-item">
+                    <span>John Doe</span>
+                    <span class="member-status active">Present</span>
+                </div>
+                <div class="attendance-item">
+                    <span>Jane Smith</span>
+                    <span class="member-status active">Present</span>
+                </div>
+                <div class="attendance-item">
+                    <span>Mike Johnson</span>
+                    <span class="member-status pending">Absent</span>
+                </div>
+            </div>
+
+            <button class="btn btn-primary mt-3">Mark Event as Completed</button>
+        </div>
+
+        <div id="announcements" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Organization Announcements</h1>
+                    <p class="text-muted mb-0">Publish organization-only announcements, news, and meeting invitations</p>
+                </div>
+                <button class="btn btn-cta" data-bs-toggle="modal" data-bs-target="#createAnnouncementModal">
+                    <i class="bi bi-plus-circle"></i> New Announcement
+                </button>
+            </div>
+
+            <div class="announcement-card">
+                <div class="announcement-header">
+                    <div>
+                        <h5 class="announcement-title">Spring Semester Registration</h5>
+                        <span class="announcement-status active">Active</span>
+                    </div>
+                    <div>
+                        <span class="announcement-date">January 10, 2024</span>
+                        <div class="table-actions">
+                            <button class="btn-action btn-edit" data-bs-toggle="modal" data-bs-target="#editAnnouncementModal" onclick="editAnnouncement('Spring Semester Registration')">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn-action btn-delete" onclick="deleteAnnouncement('Spring Semester Registration')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <p>Registration for Spring 2024 semester is now open. Please complete your registration before deadline.</p>
+            </div>
+        </div>
+
+
+        <div id="reports" class="page-section">
+            <div class="dashboard-header">
+                <h1>Reporting & Analytics</h1>
+                <p class="text-muted mb-0">Generate event attendance reports, engagement rates, and member participation history</p>
+            </div>
+
+            <div class="report-card">
+                <div>
+                    <h5>Event Attendance Report</h5>
+                    <p class="text-muted mb-0">Last generated: January 15, 2024</p>
+                </div>
+                <button class="btn btn-primary">Generate Report</button>
+            </div>
+
+            <div class="report-card">
+                <div>
+                    <h5>Member Engagement Report</h5>
+                    <p class="text-muted mb-0">Last generated: January 14, 2024</p>
+                </div>
+                <button class="btn btn-primary">Generate Report</button>
+            </div>
+
+            <div class="report-card">
+                <div>
+                    <h5>Organization Growth Report</h5>
+                    <p class="text-muted mb-0">Last generated: January 13, 2024</p>
+                </div>
+                <button class="btn btn-primary">Generate Report</button>
+            </div>
+        </div>
+
+
+        <div id="collaboration" class="page-section">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Collaboration with Admin</h1>
+                    <p class="text-muted mb-0">Submit proposals, coordinate multi-organization events, and view globally approved events</p>
+                </div>
+                <button class="btn btn-cta" data-bs-toggle="modal" data-bs-target="#submitProposalModal">
+                    <i class="bi bi-plus-circle"></i> Submit Proposal
+                </button>
+            </div>
+
+            <div class="event-card">
+                <h5>Multi-Organization Tech Summit</h5>
+                <p>A collaborative event between Computer Science Club, IT Society, and Software Engineering Association.</p>
+                <button class="btn btn-primary mt-2">View Details</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="addMemberModal" tabindex="-1" aria-labelledby="addMemberModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addMemberModalLabel">
+                        <i class="bi bi-person-plus"></i> Add New Member
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addMemberForm">
+                        <div class="mb-3">
+                            <label for="memberName" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="memberName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="memberEmail" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="memberEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="memberCourse" class="form-label">Course</label>
+                            <select class="form-select" id="memberCourse" required>
+                                <option value="">Select Course</option>
+                                <option value="cs">Computer Science</option>
+                                <option value="it">Information Technology</option>
+                                <option value="se">Software Engineering</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="memberBatch" class="form-label">Batch</label>
+                            <input type="text" class="form-control" id="memberBatch" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addMember()">
+                        <i class="bi bi-check-circle"></i> Add Member
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="createEventModal" tabindex="-1" aria-labelledby="createEventModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createEventModalLabel">
+                        <i class="bi bi-calendar-plus"></i> Create New Event
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createEventForm">
+                        <div class="mb-3">
+                            <label for="eventName" class="form-label">Event Name</label>
+                            <input type="text" class="form-control" id="eventName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="eventDate" class="form-label">Event Date</label>
+                            <input type="date" class="form-control" id="eventDate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="eventVenue" class="form-label">Venue</label>
+                            <input type="text" class="form-control" id="eventVenue" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="eventDescription" class="form-label">Description</label>
+                            <textarea class="form-control" id="eventDescription" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="targetMembers" class="form-label">Target Members</label>
+                            <select class="form-select" id="targetMembers" multiple>
+                                <option value="all">All Members</option>
+                                <option value="cs">Computer Science</option>
+                                <option value="it">Information Technology</option>
+                                <option value="se">Software Engineering</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="createEvent()">
+                        <i class="bi bi-check-circle"></i> Create Event
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="createAnnouncementModal" tabindex="-1" aria-labelledby="createAnnouncementModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createAnnouncementModalLabel">
+                        <i class="bi bi-megaphone"></i> Create New Announcement
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createAnnouncementForm">
+                        <div class="mb-3">
+                            <label for="announcementTitle" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="announcementTitle" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="announcementContent" class="form-label">Content</label>
+                            <textarea class="form-control" id="announcementContent" rows="4" required></textarea>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="sendNotification">
+                            <label class="form-check-label" for="sendNotification">
+                                Send notification to all members
+                            </label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="createAnnouncement()">
+                        <i class="bi bi-check-circle"></i> Create Announcement
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script  src="script.js"></script>
+
+</body>
+</html>
