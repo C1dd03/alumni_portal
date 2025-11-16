@@ -1,0 +1,160 @@
+@extends('layouts.dashboard')
+
+@section('title', 'Activity Logs')
+
+@php
+    $sidebarIcon = 'bi-clock-history';
+    $sidebarTitle = 'Activity Logs';
+@endphp
+
+@section('sidebar')
+    <a href="{{ route('admin.dashboard') }}">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+    </a>
+    <a href="{{ route('admin.users') }}">
+        <i class="bi bi-person-check"></i>
+        <span>User Accounts</span>
+    </a>
+    <a href="{{ route('admin.subadmins') }}">
+        <i class="bi bi-people-fill"></i>
+        <span>Sub-Admins</span>
+    </a>
+    <a href="{{ route('admin.organizations') }}">
+        <i class="bi bi-building"></i>
+        <span>Organizations</span>
+    </a>
+    <a href="{{ route('admin.events') }}">
+        <i class="bi bi-calendar-event"></i>
+        <span>Events</span>
+    </a>
+    <a href="{{ route('admin.announcements') }}">
+        <i class="bi bi-megaphone"></i>
+        <span>Announcements</span>
+    </a>
+    <a href="{{ route('admin.reports') }}">
+        <i class="bi bi-graph-up"></i>
+        <span>Reports</span>
+    </a>
+    <a href="{{ route('admin.activity_logs') }}" class="active">
+        <i class="bi bi-clock-history"></i>
+        <span>Activity Logs</span>
+    </a>
+@endsection
+
+@section('content')
+    <div class="main-header">
+        <h1><i class="bi bi-clock-history"></i> System Activity Logs</h1>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">User</label>
+                    <select class="form-select" name="user_id">
+                        <option value="">All Users</option>
+                        @foreach(\App\Models\User::orderBy('name')->get() as $user)
+                            <option value="{{ $user->id }}" {{ request('user_id') == $user->id ? 'selected' : '' }}>
+                                {{ $user->name }} ({{ ucfirst($user->role) }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Action</label>
+                    <select class="form-select" name="action">
+                        <option value="">All Actions</option>
+                        <option value="login" {{ request('action') == 'login' ? 'selected' : '' }}>Login</option>
+                        <option value="logout" {{ request('action') == 'logout' ? 'selected' : '' }}>Logout</option>
+                        <option value="approve_user" {{ request('action') == 'approve_user' ? 'selected' : '' }}>Approve User</option>
+                        <option value="deactivate_user" {{ request('action') == 'deactivate_user' ? 'selected' : '' }}>Deactivate User</option>
+                        <option value="create_event" {{ request('action') == 'create_event' ? 'selected' : '' }}>Create Event</option>
+                        <option value="register_event" {{ request('action') == 'register_event' ? 'selected' : '' }}>Register Event</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date From</label>
+                    <input type="date" class="form-control" name="date_from" value="{{ request('date_from') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date To</label>
+                    <input type="date" class="form-control" name="date_to" value="{{ request('date_to') }}">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                    <a href="{{ route('admin.activity_logs') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Description</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($logs as $log)
+                    <tr>
+                        <td>
+                            <small>{{ $log->created_at->format('M d, Y') }}</small><br>
+                            <small class="text-muted">{{ $log->created_at->format('h:i A') }}</small>
+                        </td>
+                        <td>
+                            @if($log->user)
+                                <strong>{{ $log->user->name }}</strong><br>
+                                <small class="text-muted">{{ ucfirst($log->user->role) }}</small>
+                            @else
+                                <span class="text-muted">System</span>
+                            @endif
+                        </td>
+                        <td>
+                            @php
+                                $actionBadges = [
+                                    'login' => 'bg-success',
+                                    'logout' => 'bg-secondary',
+                                    'approve_user' => 'bg-primary',
+                                    'deactivate_user' => 'bg-warning',
+                                    'delete_user' => 'bg-danger',
+                                    'create_event' => 'bg-info',
+                                    'register_event' => 'bg-success',
+                                    'cancel_event' => 'bg-warning',
+                                ];
+                                $badgeClass = $actionBadges[$log->action] ?? 'bg-secondary';
+                            @endphp
+                            <span class="badge {{ $badgeClass }}">{{ str_replace('_', ' ', ucfirst($log->action)) }}</span>
+                        </td>
+                        <td>
+                            {{ $log->description ?? '-' }}
+                            @if($log->model_type && $log->model_id)
+                                <br><small class="text-muted">{{ class_basename($log->model_type) }} ID: {{ $log->model_id }}</small>
+                            @endif
+                        </td>
+                        <td>
+                            <code>{{ $log->ip_address }}</code>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">No activity logs found.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination-wrapper">
+        {{ $logs->links() }}
+    </div>
+@endsection
