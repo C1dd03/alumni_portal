@@ -99,20 +99,54 @@
                             @if($org->status === 'pending')
                                 <form action="{{ route('admin.organizations.approve', $org->id) }}" method="POST" style="display: inline;">
                                     @csrf
-                                    <button type="submit" class="btn-action btn-edit" title="Approve">
+                                    <button type="submit" class="btn-action btn-success" title="Approve">
                                         <i class="bi bi-check-circle"></i>
+                                    </button>
+                                </form>
+                                <form action="{{ route('admin.organizations.reject', $org->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to reject this organization?');">
+                                    @csrf
+                                    <button type="submit" class="btn-action btn-delete" title="Reject">
+                                        <i class="bi bi-x-circle"></i>
                                     </button>
                                 </form>
                             @endif
                             
                             @if($org->status === 'active')
-                                <form action="{{ route('admin.organizations.suspend', $org->id) }}" method="POST" style="display: inline;">
+                                <form action="{{ route('admin.organizations.suspend', $org->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to suspend this organization?');">
                                     @csrf
-                                    <button type="submit" class="btn-action btn-delete" title="Suspend">
+                                    <button type="submit" class="btn-action btn-warning" title="Suspend">
+                                        <i class="bi bi-pause-circle"></i>
+                                    </button>
+                                </form>
+                                <form action="{{ route('admin.organizations.deactivate', $org->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to deactivate this organization?');">
+                                    @csrf
+                                    <button type="submit" class="btn-action btn-secondary" title="Deactivate">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
                                 </form>
                             @endif
+                            
+                            @if($org->status === 'suspended')
+                                <form action="{{ route('admin.organizations.approve', $org->id) }}" method="POST" style="display: inline;">
+                                    @csrf
+                                    <button type="submit" class="btn-action btn-success" title="Reactivate">
+                                        <i class="bi bi-arrow-repeat"></i>
+                                    </button>
+                                </form>
+                            @endif
+                            
+                            @if($org->status === 'inactive')
+                                <form action="{{ route('admin.organizations.approve', $org->id) }}" method="POST" style="display: inline;">
+                                    @csrf
+                                    <button type="submit" class="btn-action btn-success" title="Reactivate">
+                                        <i class="bi bi-arrow-repeat"></i>
+                                    </button>
+                                </form>
+                            @endif
+                            
+                            <button class="btn-action btn-edit" title="Edit" data-bs-toggle="modal" data-bs-target="#editOrganizationModal{{ $org->id }}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
                         </div>
                     </div>
                     <p class="mt-2 mb-0 small">{{ $org->description }}</p>
@@ -124,6 +158,62 @@
             </div>
         @endforelse
     </div>
+
+    <!-- Edit Organization Modals -->
+    @foreach($organizations as $org)
+    <div class="modal fade" id="editOrganizationModal{{ $org->id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ route('admin.organizations.edit', $org->id) }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Organization</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Name *</label>
+                            <input type="text" class="form-control" name="name" value="{{ $org->name }}" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3">{{ $org->description }}</textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <input type="text" class="form-control" name="category" value="{{ $org->category }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Contact Email</label>
+                            <input type="email" class="form-control" name="contact_email" value="{{ $org->contact_email }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Contact Phone</label>
+                            <input type="text" class="form-control" name="contact_phone" value="{{ $org->contact_phone }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Logo</label>
+                            <input type="file" class="form-control" name="logo" accept="image/*">
+                            @if($org->logo)
+                                <small class="text-muted">Current logo: {{ basename($org->logo) }}</small>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Update Organization</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @endforeach
 
     <div class="d-flex justify-content-center mt-4">
         {{ $organizations->links() }}

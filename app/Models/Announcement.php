@@ -15,6 +15,7 @@ class Announcement extends Model
         'created_by',
         'send_notification',
         'published_at',
+        'target_audience',
     ];
 
     protected $casts = [

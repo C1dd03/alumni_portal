@@ -8,6 +8,7 @@ use App\Models\EventParticipant;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AlumniController extends Controller
 {
@@ -187,5 +188,26 @@ class AlumniController extends Controller
         }
 
         return round(($filled / count($fields)) * 100);
+    }
+
+    // Change Password
+    public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => 'required',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $user = Auth::user();
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return back()->with('error', 'Current password is incorrect.');
+        }
+
+        $user->update(['password' => Hash::make($validated['password'])]);
+        
+        ActivityLog::log('change_password', 'Changed own password');
+        
+        return back()->with('success', 'Password changed successfully.');
     }
 }

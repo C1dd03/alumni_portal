@@ -89,25 +89,21 @@
                         <td>{{ $subAdmin->created_at->format('M d, Y') }}</td>
                         <td>
                             <div class="table-actions">
-                                @if($subAdmin->status === 'active')
-                                    <form action="{{ route('admin.users.deactivate', $subAdmin->id) }}" method="POST" style="display: inline;">
-                                        @csrf
-                                        <button type="submit" class="btn-action btn-delete" title="Deactivate" onclick="return confirm('Deactivate this sub-admin?')">
-                                            <i class="bi bi-x-circle"></i>
-                                        </button>
-                                    </form>
-                                @else
-                                    <form action="{{ route('admin.users.approve', $subAdmin->id) }}" method="POST" style="display: inline;">
-                                        @csrf
-                                        <button type="submit" class="btn-action btn-edit" title="Activate">
-                                            <i class="bi bi-check-circle"></i>
-                                        </button>
-                                    </form>
-                                @endif
+                                <button class="btn-action btn-edit" title="Edit" data-bs-toggle="modal" data-bs-target="#editSubAdminModal{{ $subAdmin->id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
                                 
                                 <button class="btn-action btn-view" title="View Details" data-bs-toggle="modal" data-bs-target="#viewSubAdminModal{{ $subAdmin->id }}">
                                     <i class="bi bi-eye"></i>
                                 </button>
+                                
+                                <form action="{{ route('admin.subadmins.delete', $subAdmin->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this sub-admin?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-action btn-delete" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>
@@ -128,6 +124,49 @@
                                     <p><strong>Created:</strong> {{ $subAdmin->created_at->format('F d, Y h:i A') }}</p>
                                     <p><strong>Last Updated:</strong> {{ $subAdmin->updated_at->format('F d, Y h:i A') }}</p>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Sub-Admin Modal -->
+                    <div class="modal fade" id="editSubAdminModal{{ $subAdmin->id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Edit Sub-Admin</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form action="{{ route('admin.subadmins.edit', $subAdmin->id) }}" method="POST">
+                                    @csrf
+                                    @method('PUT')
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Full Name *</label>
+                                            <input type="text" class="form-control" name="name" value="{{ $subAdmin->name }}" required>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Email Address *</label>
+                                            <input type="email" class="form-control" name="email" value="{{ $subAdmin->email }}" required>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Organization *</label>
+                                            <select class="form-select" name="organization_id" required>
+                                                <option value="">Select Organization</option>
+                                                @foreach(\App\Models\Organization::all() as $org)
+                                                    <option value="{{ $org->id }}" {{ $subAdmin->organization_id == $org->id ? 'selected' : '' }}>
+                                                        {{ $org->name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Update Sub-Admin</button>
+                                    </div>
+                                </form>
                             </div>
                         </div>
                     </div>

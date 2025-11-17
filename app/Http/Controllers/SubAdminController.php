@@ -10,6 +10,7 @@ use App\Models\EventParticipant;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class SubAdminController extends Controller
 {
@@ -104,6 +105,48 @@ class SubAdminController extends Controller
         return back()->with('success', 'Event created successfully.');
     }
 
+    public function editEvent(Request $request, $id)
+    {
+        $organization = Auth::user()->organization;
+        $event = Event::where('organization_id', $organization->id)->findOrFail($id);
+        
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'venue' => 'required|string|max:255',
+            'event_date' => 'required|date',
+            'target_audience' => 'nullable|string',
+        ]);
+
+        $event->update($validated);
+        
+        ActivityLog::log('edit_event', "Updated event: {$event->title}", 'Event', $event->id);
+        
+        return back()->with('success', 'Event updated successfully.');
+    }
+
+    public function deleteEvent($id)
+    {
+        $organization = Auth::user()->organization;
+        $event = Event::where('organization_id', $organization->id)->findOrFail($id);
+        $eventTitle = $event->title;
+        $event->delete();
+        
+        ActivityLog::log('delete_event', "Deleted event: {$eventTitle}", 'Event', $id);
+        
+        return back()->with('success', 'Event deleted successfully.');
+    }
+
+    public function viewEventRegistrants($id)
+    {
+        $organization = Auth::user()->organization;
+        $event = Event::where('organization_id', $organization->id)
+            ->with(['participants.user'])
+            ->findOrFail($id);
+        
+        return view('subadmin.event_registrants', compact('event', 'organization'));
+    }
+
     // University Event Proposals
     public function universityEvents()
     {
@@ -136,6 +179,29 @@ class SubAdminController extends Controller
         ActivityLog::log('submit_university_event', "Submitted university event proposal: {$event->title}", 'Event', $event->id);
         
         return back()->with('success', 'Event proposal submitted for admin approval.');
+    }
+
+    public function editUniversityEvent(Request $request, $id)
+    {
+        $organization = Auth::user()->organization;
+        $event = Event::where('organization_id', $organization->id)
+            ->where('type', 'university')
+            ->where('status', 'pending')
+            ->findOrFail($id);
+        
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'venue' => 'required|string|max:255',
+            'event_date' => 'required|date',
+            'target_audience' => 'nullable|string',
+        ]);
+
+        $event->update($validated);
+        
+        ActivityLog::log('edit_university_event', "Updated pending university event proposal: {$event->title}", 'Event', $event->id);
+        
+        return back()->with('success', 'Event proposal updated successfully.');
     }
 
     // Attendance Tracking
@@ -190,11 +256,143 @@ class SubAdminController extends Controller
         return back()->with('success', 'Announcement published successfully.');
     }
 
+    public function editAnnouncement(Request $request, $id)
+    {
+        $organization = Auth::user()->organization;
+        $announcement = Announcement::where('organization_id', $organization->id)->findOrFail($id);
+        
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'content' => 'required|string',
+        ]);
+
+        $announcement->update($validated);
+        
+        ActivityLog::log('edit_announcement', "Updated announcement: {$announcement->title}", 'Announcement', $announcement->id);
+        
+        return back()->with('success', 'Announcement updated successfully.');
+    }
+
+    public function deleteAnnouncement($id)
+    {
+        $organization = Auth::user()->organization;
+        $announcement = Announcement::where('organization_id', $organization->id)->findOrFail($id);
+        $announcementTitle = $announcement->title;
+        $announcement->delete();
+        
+        ActivityLog::log('delete_announcement', "Deleted announcement: {$announcementTitle}", 'Announcement', $id);
+        
+        return back()->with('success', 'Announcement deleted successfully.');
+    }
+
     // Reports
     public function reports()
     {
         $organization = Auth::user()->organization;
         
-        return view('subadmin.reports', compact('organization'));
+        $memberStats = [
+            'total' => $organization->members()->count(),
+            'active' => $organization->members()->where('status', 'active')->count(),
+            'by_course' => $organization->members()
+                ->selectRaw('course, count(*) as count')
+                ->groupBy('course')
+                ->get(),
+            'by_batch' => $organization->members()
+                ->selectRaw('batch_year, count(*) as count')
+                ->groupBy('batch_year')
+                ->orderBy('batch_year', 'desc')
+                ->get(),
+        ];
+
+        $eventStats = [
+            'total' => $organization->events()->count(),
+            'upcoming' => $organization->events()->where('event_date', '>', now())->count(),
+            'completed' => $organization->events()->where('event_date', '<', now())->count(),
+            'total_participants' => EventParticipant::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->count(),
+        ];
+        
+        return view('subadmin.reports', compact('organization', 'memberStats', 'eventStats'));
+    }
+
+    public function exportReport(Request $request)
+    {
+        $organization = Auth::user()->organization;
+        $type = $request->input('type', 'members');
+        $format = $request->input('format', 'csv');
+
+        ActivityLog::log('export_report', "Exported {$type} report in {$format} format");
+
+        if ($format === 'csv') {
+            return $this->exportCSV($type, $organization);
+        }
+        
+        return back()->with('error', 'Export format not supported yet.');
+    }
+
+    private function exportCSV($type, $organization)
+    {
+        $filename = $organization->name . '_{$type}_report_' . date('Y-m-d') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename={$filename}",
+        ];
+
+        $callback = function() use ($type, $organization) {
+            $file = fopen('php://output', 'w');
+            
+            if ($type === 'members') {
+                fputcsv($file, ['Name', 'Email', 'Course', 'Batch Year', 'Status']);
+                $members = $organization->members()->get();
+                foreach ($members as $member) {
+                    fputcsv($file, [
+                        $member->name,
+                        $member->email,
+                        $member->course,
+                        $member->batch_year,
+                        $member->status,
+                    ]);
+                }
+            } elseif ($type === 'events') {
+                fputcsv($file, ['Title', 'Type', 'Date', 'Venue', 'Status', 'Participants']);
+                $events = $organization->events()->withCount('participants')->get();
+                foreach ($events as $event) {
+                    fputcsv($file, [
+                        $event->title,
+                        $event->type,
+                        $event->event_date,
+                        $event->venue,
+                        $event->status,
+                        $event->participants_count,
+                    ]);
+                }
+            }
+            
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    // Change Password
+    public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => 'required',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $user = Auth::user();
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return back()->with('error', 'Current password is incorrect.');
+        }
+
+        $user->update(['password' => Hash::make($validated['password'])]);
+        
+        ActivityLog::log('change_password', 'Changed own password');
+        
+        return back()->with('success', 'Password changed successfully.');
     }
 }

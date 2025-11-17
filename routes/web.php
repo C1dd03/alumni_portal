@@ -25,33 +25,53 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     // User Management
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::post('/users/{id}/approve', [AdminController::class, 'approveUser'])->name('users.approve');
+    Route::post('/users/{id}/activate', [AdminController::class, 'activateUser'])->name('users.activate');
     Route::post('/users/{id}/deactivate', [AdminController::class, 'deactivateUser'])->name('users.deactivate');
     Route::delete('/users/{id}', [AdminController::class, 'deleteUser'])->name('users.delete');
+    Route::post('/users/{id}/reset-password', [AdminController::class, 'resetUserPassword'])->name('users.reset_password');
+    Route::post('/users/{id}/update-role', [AdminController::class, 'updateUserRole'])->name('users.update_role');
     
     // Sub-Admin Management
     Route::get('/subadmins', [AdminController::class, 'subAdmins'])->name('subadmins');
     Route::post('/subadmins', [AdminController::class, 'createSubAdmin'])->name('subadmins.create');
+    Route::put('/subadmins/{id}', [AdminController::class, 'editSubAdmin'])->name('subadmins.edit');
+    Route::delete('/subadmins/{id}', [AdminController::class, 'deleteSubAdmin'])->name('subadmins.delete');
     
     // Organization Management
     Route::get('/organizations', [AdminController::class, 'organizations'])->name('organizations');
     Route::post('/organizations/{id}/approve', [AdminController::class, 'approveOrganization'])->name('organizations.approve');
+    Route::post('/organizations/{id}/reject', [AdminController::class, 'rejectOrganization'])->name('organizations.reject');
     Route::post('/organizations/{id}/suspend', [AdminController::class, 'suspendOrganization'])->name('organizations.suspend');
+    Route::post('/organizations/{id}/deactivate', [AdminController::class, 'deactivateOrganization'])->name('organizations.deactivate');
+    Route::put('/organizations/{id}', [AdminController::class, 'editOrganization'])->name('organizations.edit');
     
     // Event Management
     Route::get('/events', [AdminController::class, 'events'])->name('events');
     Route::post('/events', [AdminController::class, 'createEvent'])->name('events.create');
+    Route::put('/events/{id}', [AdminController::class, 'editEvent'])->name('events.edit');
+    Route::delete('/events/{id}', [AdminController::class, 'deleteEvent'])->name('events.delete');
     Route::post('/events/{id}/approve', [AdminController::class, 'approveEvent'])->name('events.approve');
     Route::post('/events/{id}/reject', [AdminController::class, 'rejectEvent'])->name('events.reject');
+    Route::get('/events/{id}/participants', [AdminController::class, 'viewEventParticipants'])->name('events.participants');
     
     // Announcements
     Route::get('/announcements', [AdminController::class, 'announcements'])->name('announcements');
     Route::post('/announcements', [AdminController::class, 'createAnnouncement'])->name('announcements.create');
+    Route::put('/announcements/{id}', [AdminController::class, 'editAnnouncement'])->name('announcements.edit');
+    Route::delete('/announcements/{id}', [AdminController::class, 'deleteAnnouncement'])->name('announcements.delete');
     
     // Reports
     Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
+    Route::post('/reports/export', [AdminController::class, 'exportReport'])->name('reports.export');
     
     // Activity Logs
     Route::get('/activity-logs', [AdminController::class, 'activityLogs'])->name('activity_logs');
+    
+    // Settings
+    Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+    
+    // Change Password
+    Route::post('/change-password', [AdminController::class, 'changePassword'])->name('change_password');
 });
 
 // Sub-Admin routes
@@ -68,10 +88,14 @@ Route::middleware(['role:sub_admin'])->prefix('subadmin')->name('subadmin.')->gr
     // Events
     Route::get('/events', [SubAdminController::class, 'events'])->name('events');
     Route::post('/events', [SubAdminController::class, 'createEvent'])->name('events.create');
+    Route::put('/events/{id}', [SubAdminController::class, 'editEvent'])->name('events.edit');
+    Route::delete('/events/{id}', [SubAdminController::class, 'deleteEvent'])->name('events.delete');
+    Route::get('/events/{id}/registrants', [SubAdminController::class, 'viewEventRegistrants'])->name('events.registrants');
     
     // University Events
     Route::get('/university-events', [SubAdminController::class, 'universityEvents'])->name('university_events');
     Route::post('/university-events', [SubAdminController::class, 'submitUniversityEvent'])->name('university_events.submit');
+    Route::put('/university-events/{id}', [SubAdminController::class, 'editUniversityEvent'])->name('university_events.edit');
     
     // Attendance
     Route::get('/attendance', [SubAdminController::class, 'attendance'])->name('attendance');
@@ -80,9 +104,15 @@ Route::middleware(['role:sub_admin'])->prefix('subadmin')->name('subadmin.')->gr
     // Announcements
     Route::get('/announcements', [SubAdminController::class, 'announcements'])->name('announcements');
     Route::post('/announcements', [SubAdminController::class, 'createAnnouncement'])->name('announcements.create');
+    Route::put('/announcements/{id}', [SubAdminController::class, 'editAnnouncement'])->name('announcements.edit');
+    Route::delete('/announcements/{id}', [SubAdminController::class, 'deleteAnnouncement'])->name('announcements.delete');
     
     // Reports
     Route::get('/reports', [SubAdminController::class, 'reports'])->name('reports');
+    Route::post('/reports/export', [SubAdminController::class, 'exportReport'])->name('reports.export');
+    
+    // Change Password
+    Route::post('/change-password', [SubAdminController::class, 'changePassword'])->name('change_password');
 });
 
 // Alumni routes
@@ -102,4 +132,7 @@ Route::middleware(['role:alumni'])->prefix('alumni')->name('alumni.')->group(fun
     
     // Announcements
     Route::get('/announcements', [AlumniController::class, 'announcements'])->name('announcements');
+    
+    // Change Password
+    Route::post('/change-password', [AlumniController::class, 'changePassword'])->name('change_password');
 });

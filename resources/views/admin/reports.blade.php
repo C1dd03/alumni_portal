@@ -85,8 +85,13 @@
                     <small class="text-muted">Generate comprehensive alumni reports</small>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" onclick="alert('Report generation feature coming soon')">Generate Report</button>
-                    <button class="btn btn-outline-secondary">Download CSV</button>
+                    <form action="{{ route('admin.reports.export') }}" method="POST" style="display: inline;">
+                        @csrf
+                        <input type="hidden" name="type" value="alumni">
+                        <input type="hidden" name="format" value="csv">
+                        <button type="submit" class="btn btn-primary">Generate Report</button>
+                        <button type="submit" class="btn btn-outline-secondary">Download CSV</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -98,8 +103,7 @@
                     <small class="text-muted">Track user participation trends</small>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" onclick="alert('Report generation feature coming soon')">Generate Report</button>
-                    <button class="btn btn-outline-secondary">Download PDF</button>
+                    <button class="btn btn-primary" onclick="alert('Engagement analytics are displayed in the main reports view')">View Analytics</button>
                 </div>
             </div>
         </div>
@@ -114,8 +118,7 @@
                     <small class="text-muted">Compare organization metrics</small>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" onclick="alert('Report generation feature coming soon')">Generate Report</button>
-                    <button class="btn btn-outline-secondary">Download CSV</button>
+                    <button class="btn btn-primary" onclick="alert('Organization performance reports are generated in the main reports view')">View Reports</button>
                 </div>
             </div>
         </div>
@@ -127,8 +130,13 @@
                     <small class="text-muted">Analyze event success metrics</small>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" onclick="alert('Report generation feature coming soon')">Generate Report</button>
-                    <button class="btn btn-outline-secondary">Download PDF</button>
+                    <form action="{{ route('admin.reports.export') }}" method="POST" style="display: inline;">
+                        @csrf
+                        <input type="hidden" name="type" value="events">
+                        <input type="hidden" name="format" value="csv">
+                        <button type="submit" class="btn btn-primary">Generate Report</button>
+                        <button type="submit" class="btn btn-outline-secondary">Download CSV</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -144,7 +152,12 @@
                 </div>
                 <div class="d-flex gap-2 mt-3">
                     <a href="{{ route('admin.activity_logs') }}" class="btn btn-primary">View Activity Logs</a>
-                    <button class="btn btn-outline-secondary">Download CSV</button>
+                    <form action="{{ route('admin.reports.export') }}" method="POST" style="display: inline;">
+                        @csrf
+                        <input type="hidden" name="type" value="activity_logs">
+                        <input type="hidden" name="format" value="csv">
+                        <button type="submit" class="btn btn-outline-secondary">Download CSV</button>
+                    </form>
                 </div>
             </div>
         </div>
