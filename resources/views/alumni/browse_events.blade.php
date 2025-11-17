@@ -56,7 +56,7 @@
                             <i class="bi bi-people"></i> {{ $event->participants()->count() }} Registered
                         </small>
                         
-                        @if(auth()->user()->eventParticipations()->where('event_id', $event->id)->exists())
+                        @if(Auth::user()->eventParticipations()->where('event_id', $event->id)->exists())
                             <button class="btn btn-sm btn-secondary" disabled>
                                 <i class="bi bi-check-circle"></i> Registered
                             </button>

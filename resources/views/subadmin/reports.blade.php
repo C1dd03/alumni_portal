@@ -117,8 +117,11 @@
                                 <td>{{ $registered }}</td>
                                 <td>{{ $attended }}</td>
                                 <td>
+                                    @php 
+                                        $progressClass = $rate >= 75 ? 'bg-success' : ($rate >= 50 ? 'bg-warning' : 'bg-danger');
+                                    @endphp
                                     <div class="progress" style="height: 25px;">
-                                        <div class="progress-bar {{ $rate >= 75 ? 'bg-success' : ($rate >= 50 ? 'bg-warning' : 'bg-danger') }}" 
+                                        <div class="progress-bar {{ $progressClass }}" 
                                              role="progressbar" 
                                              style="width: {{ $rate }}%;" 
                                              aria-valuenow="{{ $rate }}" 

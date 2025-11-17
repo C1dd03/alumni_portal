@@ -42,7 +42,7 @@
         <div class="dashboard-header">
             <div>
                 <h1>Dashboard</h1>
-                <p class="text-muted mb-0">Welcome back, {{ auth()->user()->name }}!</p>
+                <p class="text-muted mb-0">Welcome back, {{ Auth::user()->name }}!</p>
             </div>
         </div>
 

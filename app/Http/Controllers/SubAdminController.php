@@ -9,12 +9,13 @@ use App\Models\Announcement;
 use App\Models\EventParticipant;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SubAdminController extends Controller
 {
     public function dashboard()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         
         $stats = [
             'total_members' => $organization->members()->count(),
@@ -23,7 +24,7 @@ class SubAdminController extends Controller
             'engagement_rate' => 78.5, // Calculate based on member participation
         ];
 
-        $recentActivities = ActivityLog::where('user_id', auth()->id())
+        $recentActivities = ActivityLog::where('user_id', Auth::id())
             ->latest()
             ->take(5)
             ->get();
@@ -34,14 +35,14 @@ class SubAdminController extends Controller
     // Organization Profile
     public function profile()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         
         return view('subadmin.profile', compact('organization'));
     }
 
     public function updateProfile(Request $request)
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -66,7 +67,7 @@ class SubAdminController extends Controller
     // Members
     public function members()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         $members = $organization->members()->paginate(20);
 
         return view('subadmin.members', compact('members', 'organization'));
@@ -75,7 +76,7 @@ class SubAdminController extends Controller
     // Events
     public function events()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         $events = $organization->events()->latest()->paginate(15);
 
         return view('subadmin.events', compact('events', 'organization'));
@@ -93,8 +94,8 @@ class SubAdminController extends Controller
 
         $validated['type'] = 'organization';
         $validated['status'] = 'approved'; // Organization events don't need admin approval
-        $validated['organization_id'] = auth()->user()->organization_id;
-        $validated['created_by'] = auth()->id();
+        $validated['organization_id'] = Auth::user()->organization_id;
+        $validated['created_by'] = Auth::id();
 
         $event = Event::create($validated);
         
@@ -106,7 +107,7 @@ class SubAdminController extends Controller
     // University Event Proposals
     public function universityEvents()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         $proposals = Event::where('organization_id', $organization->id)
             ->where('type', 'university')
             ->latest()
@@ -127,8 +128,8 @@ class SubAdminController extends Controller
 
         $validated['type'] = 'university';
         $validated['status'] = 'pending'; // Requires admin approval
-        $validated['organization_id'] = auth()->user()->organization_id;
-        $validated['created_by'] = auth()->id();
+        $validated['organization_id'] = Auth::user()->organization_id;
+        $validated['created_by'] = Auth::id();
 
         $event = Event::create($validated);
         
@@ -140,7 +141,7 @@ class SubAdminController extends Controller
     // Attendance Tracking
     public function attendance()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         $events = $organization->events()->with('participants')->latest()->paginate(15);
 
         return view('subadmin.attendance', compact('events', 'organization'));
@@ -162,7 +163,7 @@ class SubAdminController extends Controller
     // Announcements
     public function announcements()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         $announcements = $organization->announcements()->latest()->paginate(15);
 
         return view('subadmin.announcements', compact('announcements', 'organization'));
@@ -178,8 +179,8 @@ class SubAdminController extends Controller
 
         $validated['type'] = 'organization';
         $validated['status'] = 'active';
-        $validated['organization_id'] = auth()->user()->organization_id;
-        $validated['created_by'] = auth()->id();
+        $validated['organization_id'] = Auth::user()->organization_id;
+        $validated['created_by'] = Auth::id();
         $validated['published_at'] = now();
 
         $announcement = Announcement::create($validated);
@@ -192,7 +193,7 @@ class SubAdminController extends Controller
     // Reports
     public function reports()
     {
-        $organization = auth()->user()->organization;
+        $organization = Auth::user()->organization;
         
         return view('subadmin.reports', compact('organization'));
     }

@@ -37,7 +37,7 @@
     <div id="dashboard" class="page-section active">
         <div class="dashboard-header">
             <h1>Dashboard</h1>
-            <p class="text-muted mb-0">Welcome back, {{ auth()->user()->full_name }}!</p>
+            <p class="text-muted mb-0">Welcome back, {{ Auth::user()->full_name }}!</p>
         </div>
 
         <div class="role-card">

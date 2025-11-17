@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class ActivityLog extends Model
 {
@@ -26,7 +27,7 @@ class ActivityLog extends Model
     public static function log($action, $description = null, $modelType = null, $modelId = null)
     {
         return static::create([
-            'user_id' => auth()->id(),
+            'user_id' => Auth::id(),
             'action' => $action,
             'description' => $description,
             'model_type' => $modelType,

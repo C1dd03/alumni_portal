@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\Auth;
 
 class CheckRole
 {
@@ -15,19 +16,19 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        if (!auth()->check()) {
+        if (!Auth::check()) {
             return redirect()->route('alumni.login')->with('error', 'Please login to continue.');
         }
 
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Check if user status is active
         if ($user->status !== 'active') {
             if ($user->status === 'pending') {
-                auth()->logout();
+                Auth::logout();
                 return redirect()->route('alumni.login')->with('error', 'Your account is pending approval.');
             }
-            auth()->logout();
+            Auth::logout();
             return redirect()->route('alumni.login')->with('error', 'Your account is inactive or deactivated.');
         }
 

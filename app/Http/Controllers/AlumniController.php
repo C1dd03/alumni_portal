@@ -7,12 +7,13 @@ use App\Models\Announcement;
 use App\Models\EventParticipant;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AlumniController extends Controller
 {
     public function dashboard()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         
         $stats = [
             'total_events' => $user->eventParticipations()->count(),
@@ -42,14 +43,14 @@ class AlumniController extends Controller
     // Profile Management
     public function profile()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         
         return view('alumni.profile', compact('user'));
     }
 
     public function updateProfile(Request $request)
     {
-        $user = auth()->user();
+        $user = Auth::user();
         
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
@@ -81,7 +82,7 @@ class AlumniController extends Controller
     // My Events
     public function myEvents()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $registeredEvents = $user->eventParticipations()
             ->with('event')
             ->where('status', 'registered')
@@ -94,7 +95,7 @@ class AlumniController extends Controller
     // Event History
     public function eventHistory()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $pastEvents = $user->eventParticipations()
             ->with('event')
             ->whereIn('status', ['attended', 'absent'])
@@ -107,7 +108,7 @@ class AlumniController extends Controller
     // Browse and Register for Events
     public function browseEvents()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $events = Event::where('status', 'approved')
             ->where('event_date', '>', now())
             ->where(function($query) use ($user) {
@@ -123,7 +124,7 @@ class AlumniController extends Controller
     public function registerForEvent($id)
     {
         $event = Event::findOrFail($id);
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Check if already registered
         if ($user->eventParticipations()->where('event_id', $id)->exists()) {
@@ -145,7 +146,7 @@ class AlumniController extends Controller
     public function cancelRegistration($id)
     {
         $participant = EventParticipant::where('event_id', $id)
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->firstOrFail();
 
         $participant->update(['status' => 'cancelled']);
@@ -158,7 +159,7 @@ class AlumniController extends Controller
     // Announcements
     public function announcements()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $announcements = Announcement::where('status', 'active')
             ->where(function($query) use ($user) {
                 $query->where('type', 'global')

@@ -10,6 +10,7 @@ use App\Models\EventParticipant;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 
 class AdminController extends Controller
 {
@@ -158,7 +159,7 @@ class AdminController extends Controller
 
         $validated['type'] = 'university';
         $validated['status'] = 'approved';
-        $validated['created_by'] = auth()->id();
+        $validated['created_by'] = Auth::id();
 
         $event = Event::create($validated);
         
@@ -208,7 +209,7 @@ class AdminController extends Controller
 
         $validated['type'] = 'global';
         $validated['status'] = 'active';
-        $validated['created_by'] = auth()->id();
+        $validated['created_by'] = Auth::id();
         $validated['published_at'] = now();
 
         $announcement = Announcement::create($validated);
