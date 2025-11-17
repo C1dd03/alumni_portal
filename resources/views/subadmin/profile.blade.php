@@ -1,58 +1,51 @@
-@extends('layouts.dashboard')
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-building', 'sidebarTitle' => 'ORGANIZATION ADMIN'])
 
 @section('title', 'Organization Profile')
 
-@php
-    $sidebarIcon = 'bi-building';
-    $sidebarTitle = 'Organization Profile';
-@endphp
-
 @section('sidebar')
-    <a href="{{ route('subadmin.dashboard') }}">
+    <a href="{{ route('subadmin.dashboard') }}" class="nav-item">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
     </a>
-    <a href="{{ route('subadmin.profile') }}" class="active">
-        <i class="bi bi-building"></i>
+    <a href="{{ route('subadmin.profile') }}" class="nav-item active">
+        <i class="bi bi-person-circle"></i>
         <span>Organization Profile</span>
     </a>
-    <a href="{{ route('subadmin.members') }}">
+    <a href="{{ route('subadmin.members') }}" class="nav-item">
         <i class="bi bi-people"></i>
-        <span>Members</span>
+        <span>Member Management</span>
     </a>
-    <a href="{{ route('subadmin.events') }}">
-        <i class="bi bi-calendar-event"></i>
-        <span>Events</span>
-    </a>
-    <a href="{{ route('subadmin.university_events') }}">
+    <a href="{{ route('subadmin.events') }}" class="nav-item">
         <i class="bi bi-calendar-plus"></i>
+        <span>Event Creation</span>
+    </a>
+    <a href="{{ route('subadmin.university_events') }}" class="nav-item">
+        <i class="bi bi-calendar-check"></i>
         <span>University Events</span>
     </a>
-    <a href="{{ route('subadmin.attendance') }}">
+    <a href="{{ route('subadmin.attendance') }}" class="nav-item">
         <i class="bi bi-clipboard-check"></i>
-        <span>Attendance</span>
+        <span>Attendance Tracking</span>
     </a>
-    <a href="{{ route('subadmin.announcements') }}">
+    <a href="{{ route('subadmin.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
-    <a href="{{ route('subadmin.reports') }}">
-        <i class="bi bi-graph-up"></i>
-        <span>Reports</span>
+    <a href="{{ route('subadmin.reports') }}" class="nav-item">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>Reporting & Analytics</span>
+    </a>
+    <a href="#" class="nav-item" data-logout>
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Logout</span>
     </a>
 @endsection
 
 @section('content')
-    <div class="main-header">
+    <div class="dashboard-header">
         <h1><i class="bi bi-building"></i> Organization Profile</h1>
+        <p class="text-muted mb-0">Manage your organization information and settings</p>
     </div>
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
 
     <div class="card">
         <div class="card-body">

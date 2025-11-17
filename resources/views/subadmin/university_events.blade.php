@@ -1,68 +1,63 @@
-@extends('layouts.dashboard')
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-building', 'sidebarTitle' => 'ORGANIZATION ADMIN'])
 
 @section('title', 'University Event Proposals')
 
-@php
-    $sidebarIcon = 'bi-calendar-plus';
-    $sidebarTitle = 'University Events';
-@endphp
-
 @section('sidebar')
-    <a href="{{ route('subadmin.dashboard') }}">
+    <a href="{{ route('subadmin.dashboard') }}" class="nav-item">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
     </a>
-    <a href="{{ route('subadmin.profile') }}">
-        <i class="bi bi-building"></i>
+    <a href="{{ route('subadmin.profile') }}" class="nav-item">
+        <i class="bi bi-person-circle"></i>
         <span>Organization Profile</span>
     </a>
-    <a href="{{ route('subadmin.members') }}">
+    <a href="{{ route('subadmin.members') }}" class="nav-item">
         <i class="bi bi-people"></i>
-        <span>Members</span>
+        <span>Member Management</span>
     </a>
-    <a href="{{ route('subadmin.events') }}">
-        <i class="bi bi-calendar-event"></i>
-        <span>Events</span>
-    </a>
-    <a href="{{ route('subadmin.university_events') }}" class="active">
+    <a href="{{ route('subadmin.events') }}" class="nav-item">
         <i class="bi bi-calendar-plus"></i>
+        <span>Event Creation</span>
+    </a>
+    <a href="{{ route('subadmin.university_events') }}" class="nav-item active">
+        <i class="bi bi-calendar-check"></i>
         <span>University Events</span>
     </a>
-    <a href="{{ route('subadmin.attendance') }}">
+    <a href="{{ route('subadmin.attendance') }}" class="nav-item">
         <i class="bi bi-clipboard-check"></i>
-        <span>Attendance</span>
+        <span>Attendance Tracking</span>
     </a>
-    <a href="{{ route('subadmin.announcements') }}">
+    <a href="{{ route('subadmin.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
-    <a href="{{ route('subadmin.reports') }}">
-        <i class="bi bi-graph-up"></i>
-        <span>Reports</span>
+    <a href="{{ route('subadmin.reports') }}" class="nav-item">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>Reporting & Analytics</span>
+    </a>
+    <a href="#" class="nav-item" data-logout>
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Logout</span>
     </a>
 @endsection
 
 @section('content')
-    <div class="main-header">
-        <h1><i class="bi bi-calendar-plus"></i> University Event Proposals</h1>
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="bi bi-calendar-plus"></i> University Event Proposals</h1>
+            <p class="text-muted mb-0">Submit university-wide event proposals for admin approval</p>
+        </div>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#submitProposalModal">
             <i class="bi bi-plus-circle"></i> Submit Proposal
         </button>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
     <div class="alert alert-info">
         <i class="bi bi-info-circle"></i> University-wide events require admin approval before they become active.
     </div>
 
-    <div class="table-container">
-        <table>
+    <div class="user-table">
+        <table class="table">
             <thead>
                 <tr>
                     <th>Event Title</th>
@@ -142,15 +137,15 @@
                     </div>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted">No university event proposals submitted yet.</td>
+                        <td colspan="6" class="text-center text-muted">No university event proposals submitted yet</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
-    </div>
 
-    <div class="pagination-wrapper">
-        {{ $proposals->links() }}
+        <div class="d-flex justify-content-center mt-4">
+            {{ $proposals->links() }}
+        </div>
     </div>
 
     <!-- Submit Proposal Modal -->

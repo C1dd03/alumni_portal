@@ -45,7 +45,7 @@ class AuthController extends Controller
             // Log activity
             ActivityLog::log('login', 'User logged in');
 
-            return redirect()->intended($this->getRedirectRoute());
+            return redirect()->intended(route($this->getRedirectRoute()));
         }
 
         return back()->with('error', 'Invalid credentials.')->onlyInput('email');

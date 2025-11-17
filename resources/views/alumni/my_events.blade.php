@@ -1,50 +1,43 @@
-@extends('layouts.dashboard')
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'MY ALUMNI PROFILE'])
 
 @section('title', 'My Events')
 
-@php
-    $sidebarIcon = 'bi-calendar-check';
-    $sidebarTitle = 'My Events';
-@endphp
-
 @section('sidebar')
-    <a href="{{ route('alumni.dashboard') }}">
+    <a href="{{ route('alumni.dashboard') }}" class="nav-item">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
     </a>
-    <a href="{{ route('alumni.profile') }}">
+    <a href="{{ route('alumni.profile') }}" class="nav-item">
         <i class="bi bi-person-circle"></i>
-        <span>My Profile</span>
+        <span>Update Profile</span>
     </a>
-    <a href="{{ route('alumni.browse_events') }}">
+    <a href="{{ route('alumni.browse_events') }}" class="nav-item">
         <i class="bi bi-calendar-event"></i>
         <span>Browse Events</span>
     </a>
-    <a href="{{ route('alumni.my_events') }}" class="active">
+    <a href="{{ route('alumni.my_events') }}" class="nav-item active">
         <i class="bi bi-calendar-check"></i>
         <span>My Events</span>
     </a>
-    <a href="{{ route('alumni.event_history') }}">
+    <a href="{{ route('alumni.event_history') }}" class="nav-item">
         <i class="bi bi-clock-history"></i>
         <span>Event History</span>
     </a>
-    <a href="{{ route('alumni.announcements') }}">
+    <a href="{{ route('alumni.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
+    </a>
+    <a href="#" class="nav-item" data-logout>
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Logout</span>
     </a>
 @endsection
 
 @section('content')
-    <div class="main-header">
+    <div class="dashboard-header">
         <h1><i class="bi bi-calendar-check"></i> My Registered Events</h1>
+        <p class="text-muted mb-0">View and manage your event registrations</p>
     </div>
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
 
     <div class="row">
         @forelse($registeredEvents as $participation)
@@ -116,7 +109,7 @@
         @endforelse
     </div>
 
-    <div class="pagination-wrapper">
+    <div class="d-flex justify-content-center mt-4">
         {{ $registeredEvents->links() }}
     </div>
 @endsection

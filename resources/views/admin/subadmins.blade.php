@@ -1,64 +1,55 @@
-@extends('layouts.dashboard')
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-shield-check', 'sidebarTitle' => 'ADMINISTRATOR'])
 
 @section('title', 'Sub-Admin Management')
 
-@php
-    $sidebarIcon = 'bi-people-fill';
-    $sidebarTitle = 'Sub-Admin Management';
-@endphp
-
 @section('sidebar')
-    <a href="{{ route('admin.dashboard') }}">
+    <a href="{{ route('admin.dashboard') }}" class="nav-item">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
     </a>
-    <a href="{{ route('admin.users') }}">
-        <i class="bi bi-person-check"></i>
+    <a href="{{ route('admin.users') }}" class="nav-item">
+        <i class="bi bi-people"></i>
         <span>User Accounts</span>
     </a>
-    <a href="{{ route('admin.subadmins') }}" class="active">
-        <i class="bi bi-people-fill"></i>
-        <span>Sub-Admins</span>
+    <a href="{{ route('admin.subadmins') }}" class="nav-item active">
+        <i class="bi bi-person-badge"></i>
+        <span>Sub-Admin Management</span>
     </a>
-    <a href="{{ route('admin.organizations') }}">
+    <a href="{{ route('admin.organizations') }}" class="nav-item">
         <i class="bi bi-building"></i>
-        <span>Organizations</span>
+        <span>Organization Management</span>
     </a>
-    <a href="{{ route('admin.events') }}">
+    <a href="{{ route('admin.events') }}" class="nav-item">
         <i class="bi bi-calendar-event"></i>
-        <span>Events</span>
+        <span>Event Management</span>
     </a>
-    <a href="{{ route('admin.announcements') }}">
+    <a href="{{ route('admin.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
-    <a href="{{ route('admin.reports') }}">
-        <i class="bi bi-graph-up"></i>
-        <span>Reports</span>
+    <a href="{{ route('admin.reports') }}" class="nav-item">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>System Reports</span>
     </a>
-    <a href="{{ route('admin.activity_logs') }}">
-        <i class="bi bi-clock-history"></i>
-        <span>Activity Logs</span>
+    <a href="#" class="nav-item" data-logout>
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Logout</span>
     </a>
 @endsection
 
 @section('content')
-    <div class="main-header">
-        <h1><i class="bi bi-people-fill"></i> Sub-Admin Management</h1>
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="bi bi-person-badge"></i> Sub-Admin Management</h1>
+            <p class="text-muted mb-0">Manage organization administrators and their access</p>
+        </div>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createSubAdminModal">
             <i class="bi bi-plus-circle"></i> Add Sub-Admin
         </button>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
-    <div class="table-container">
-        <table>
+    <div class="user-table">
+        <table class="table">
             <thead>
                 <tr>
                     <th>Name</th>
@@ -72,31 +63,32 @@
             <tbody>
                 @forelse($subAdmins as $subAdmin)
                     <tr>
+                        <td><strong>{{ $subAdmin->name }}</strong></td>
                         <td>
-                            <div class="user-info">
-                                <strong>{{ $subAdmin->name }}</strong>
-                            </div>
+                            {{ $subAdmin->email }}
+                            @if($subAdmin->organization)
+                                <br><span class="badge bg-info text-white mt-1">{{ $subAdmin->organization->name }}</span>
+                            @endif
                         </td>
-                        <td>{{ $subAdmin->email }}</td>
                         <td>
                             @if($subAdmin->organization)
-                                <span class="badge bg-info">{{ $subAdmin->organization->name }}</span>
+                                {{ $subAdmin->organization->name }}
                             @else
                                 <span class="text-muted">No organization</span>
                             @endif
                         </td>
                         <td>
                             @if($subAdmin->status === 'active')
-                                <span class="status-badge active">Active</span>
+                                <span class="badge bg-success">Active</span>
                             @elseif($subAdmin->status === 'pending')
-                                <span class="status-badge pending">Pending</span>
+                                <span class="badge bg-warning">Pending</span>
                             @else
-                                <span class="status-badge inactive">{{ ucfirst($subAdmin->status) }}</span>
+                                <span class="badge bg-secondary">{{ ucfirst($subAdmin->status) }}</span>
                             @endif
                         </td>
                         <td>{{ $subAdmin->created_at->format('M d, Y') }}</td>
                         <td>
-                            <div class="action-buttons">
+                            <div class="table-actions">
                                 @if($subAdmin->status === 'active')
                                     <form action="{{ route('admin.users.deactivate', $subAdmin->id) }}" method="POST" style="display: inline;">
                                         @csrf
@@ -141,15 +133,15 @@
                     </div>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted">No sub-admins found.</td>
+                        <td colspan="6" class="text-center text-muted">No sub-admins found</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
-    </div>
 
-    <div class="pagination-wrapper">
-        {{ $subAdmins->links() }}
+        <div class="d-flex justify-content-center mt-4">
+            {{ $subAdmins->links() }}
+        </div>
     </div>
 
     <!-- Create Sub-Admin Modal -->
