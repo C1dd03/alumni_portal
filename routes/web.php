@@ -66,9 +66,11 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     
     // Activity Logs
     Route::get('/activity-logs', [AdminController::class, 'activityLogs'])->name('activity_logs');
+    Route::get('/users/{id}/activity', [AdminController::class, 'viewUserActivity'])->name('users.activity');
     
     // Settings
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+    Route::post('/backup', [AdminController::class, 'backupSystem'])->name('backup');
     
     // Change Password
     Route::post('/change-password', [AdminController::class, 'changePassword'])->name('change_password');

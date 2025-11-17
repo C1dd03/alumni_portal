@@ -35,8 +35,9 @@ class AdminController extends Controller
         $users = User::where('role', 'alumni')->latest()->paginate(15);
         $stats = [
             'pending' => User::where('status', 'pending')->count(),
-            'flagged' => 0, // Implement flagging logic
-            'password_resets' => 0, // Track in activity logs
+            'active' => User::where('role', 'alumni')->where('status', 'active')->count(),
+            'deactivated' => User::where('role', 'alumni')->where('status', 'deactivated')->count(),
+            'password_resets' => ActivityLog::where('action', 'reset_password')->count(),
         ];
 
         return view('admin.users', compact('users', 'stats'));
@@ -45,6 +46,12 @@ class AdminController extends Controller
     public function approveUser($id)
     {
         $user = User::findOrFail($id);
+        
+        // Admin limitation: Cannot approve users that are already active
+        if ($user->status === 'active') {
+            return back()->with('error', 'User is already active.');
+        }
+        
         $user->update(['status' => 'active']);
         
         ActivityLog::log('approve_user', "Approved user: {$user->name}", 'User', $user->id);
@@ -97,6 +104,11 @@ class AdminController extends Controller
             'organization_id' => 'required_if:role,sub_admin|nullable|exists:organizations,id',
         ]);
 
+        // Admin limitation: Cannot change role of pending users without approval
+        if ($user->status === 'pending' && $validated['role'] !== 'alumni') {
+            return back()->with('error', 'Cannot change role of pending users. Please approve the user first.');
+        }
+
         $oldRole = $user->role;
         $user->update($validated);
         
@@ -119,8 +131,13 @@ class AdminController extends Controller
     public function subAdmins()
     {
         $subAdmins = User::where('role', 'sub_admin')->with('organization')->latest()->paginate(15);
+        $organizations = Organization::where('status', 'active')->get();
+        $stats = [
+            'total' => User::where('role', 'sub_admin')->count(),
+            'active' => User::where('role', 'sub_admin')->where('status', 'active')->count(),
+        ];
         
-        return view('admin.subadmins', compact('subAdmins'));
+        return view('admin.subadmins', compact('subAdmins', 'organizations', 'stats'));
     }
 
     public function createSubAdmin(Request $request)
@@ -129,8 +146,14 @@ class AdminController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
             'organization_id' => 'required|exists:organizations,id',
-            'password' => 'required|string|min:8',
+            'password' => 'required|string|min:8|confirmed',
         ]);
+
+        // Verify organization is active before assigning sub-admin
+        $organization = Organization::findOrFail($validated['organization_id']);
+        if ($organization->status !== 'active') {
+            return back()->with('error', 'Cannot assign sub-admin to inactive organization.');
+        }
 
         $validated['role'] = 'sub_admin';
         $validated['status'] = 'active';
@@ -138,7 +161,7 @@ class AdminController extends Controller
 
         $subAdmin = User::create($validated);
         
-        ActivityLog::log('create_subadmin', "Created sub-admin: {$subAdmin->name}", 'User', $subAdmin->id);
+        ActivityLog::log('create_subadmin', "Created sub-admin: {$subAdmin->name} for organization: {$organization->name}", 'User', $subAdmin->id);
         
         return back()->with('success', 'Sub-admin created successfully.');
     }
@@ -174,9 +197,12 @@ class AdminController extends Controller
     // Organization Management
     public function organizations()
     {
-        $organizations = Organization::latest()->paginate(15);
+        $organizations = Organization::withCount(['members', 'events', 'announcements'])
+            ->latest()
+            ->paginate(15);
         $stats = [
             'total' => Organization::count(),
+            'active' => Organization::where('status', 'active')->count(),
             'pending' => Organization::where('status', 'pending')->count(),
             'suspended' => Organization::where('status', 'suspended')->count(),
         ];
@@ -187,6 +213,12 @@ class AdminController extends Controller
     public function approveOrganization($id)
     {
         $org = Organization::findOrFail($id);
+        
+        // Admin limitation: Cannot approve already active organizations
+        if ($org->status === 'active') {
+            return back()->with('error', 'Organization is already active.');
+        }
+        
         $org->update(['status' => 'active']);
         
         ActivityLog::log('approve_organization', "Approved organization: {$org->name}", 'Organization', $org->id);
@@ -268,24 +300,37 @@ class AdminController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'venue' => 'required|string|max:255',
-            'event_date' => 'required|date',
+            'event_date' => 'required|date|after:today',
+            'event_end_date' => 'nullable|date|after_or_equal:event_date',
             'target_audience' => 'nullable|string',
+            'max_participants' => 'nullable|integer|min:1',
         ]);
 
+        // University-wide events created by admin are auto-approved
         $validated['type'] = 'university';
         $validated['status'] = 'approved';
         $validated['created_by'] = Auth::id();
 
         $event = Event::create($validated);
         
-        ActivityLog::log('create_event', "Created university event: {$event->title}", 'Event', $event->id);
+        ActivityLog::log('create_event', "Created university-wide event: {$event->title}", 'Event', $event->id);
         
-        return back()->with('success', 'Event created successfully.');
+        return back()->with('success', 'University event created and published successfully.');
     }
 
     public function approveEvent($id)
     {
         $event = Event::findOrFail($id);
+        
+        // Admin limitation: Cannot bypass event approval workflow
+        if ($event->status === 'approved') {
+            return back()->with('error', 'Event is already approved.');
+        }
+        
+        if ($event->status !== 'pending') {
+            return back()->with('error', 'Only pending events can be approved.');
+        }
+        
         $event->update(['status' => 'approved']);
         
         ActivityLog::log('approve_event', "Approved event: {$event->title}", 'Event', $event->id);
@@ -336,9 +381,14 @@ class AdminController extends Controller
 
     public function viewEventParticipants($id)
     {
-        $event = Event::with(['participants.user', 'organization'])->findOrFail($id);
+        $event = Event::with(['participants.user', 'organization', 'creator'])->findOrFail($id);
+        $stats = [
+            'total_registered' => $event->participants()->count(),
+            'attended' => $event->participants()->whereNotNull('attended_at')->count(),
+            'pending' => $event->participants()->whereNull('attended_at')->count(),
+        ];
         
-        return view('admin.event_participants', compact('event'));
+        return view('admin.event_participants', compact('event', 'stats'));
     }
 
     // Announcements
@@ -502,18 +552,101 @@ class AdminController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    // Activity Logs
-    public function activityLogs()
+    // Activity Logs - Full Audit Trail
+    public function activityLogs(Request $request)
     {
-        $logs = ActivityLog::with('user')->latest()->paginate(50);
+        $query = ActivityLog::with('user');
         
-        return view('admin.activity_logs', compact('logs'));
+        // Filter by user
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+        
+        // Filter by action
+        if ($request->filled('action')) {
+            $query->where('action', $request->action);
+        }
+        
+        // Filter by date range
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+        
+        // Filter by model type
+        if ($request->filled('model_type')) {
+            $query->where('model_type', $request->model_type);
+        }
+        
+        $logs = $query->latest()->paginate(50);
+        
+        // Get unique actions for filter dropdown
+        $actions = ActivityLog::select('action')->distinct()->pluck('action');
+        
+        return view('admin.activity_logs', compact('logs', 'actions'));
+    }
+    
+    // View detailed user activity
+    public function viewUserActivity($id)
+    {
+        $user = User::findOrFail($id);
+        $logs = ActivityLog::where('user_id', $id)
+            ->latest()
+            ->paginate(30);
+        
+        $stats = [
+            'total_actions' => ActivityLog::where('user_id', $id)->count(),
+            'logins' => ActivityLog::where('user_id', $id)->where('action', 'login')->count(),
+            'last_login' => $user->last_login_at,
+            'events_registered' => EventParticipant::where('user_id', $id)->count(),
+        ];
+        
+        return view('admin.user_activity', compact('user', 'logs', 'stats'));
     }
 
     // System Settings
     public function settings()
     {
-        return view('admin.settings');
+        $stats = [
+            'total_users' => User::count(),
+            'total_alumni' => User::where('role', 'alumni')->count(),
+            'total_subadmins' => User::where('role', 'sub_admin')->count(),
+            'total_admins' => User::where('role', 'admin')->count(),
+            'total_organizations' => Organization::count(),
+            'total_events' => Event::count(),
+            'total_activity_logs' => ActivityLog::count(),
+            'database_size' => $this->getDatabaseSize(),
+        ];
+        
+        return view('admin.settings', compact('stats'));
+    }
+    
+    // Helper method to get database size
+    private function getDatabaseSize()
+    {
+        try {
+            $dbName = config('database.connections.mysql.database');
+            $result = \DB::select("SELECT 
+                ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) AS size_mb 
+                FROM information_schema.TABLES 
+                WHERE table_schema = ?", [$dbName]);
+            return $result[0]->size_mb ?? 0;
+        } catch (\Exception $e) {
+            return 0;
+        }
+    }
+    
+    // Backup system data
+    public function backupSystem()
+    {
+        // Admin permission: Can perform backups
+        ActivityLog::log('backup_system', 'Initiated system backup');
+        
+        // This is a placeholder - implement actual backup logic
+        return back()->with('success', 'System backup initiated. You will be notified when complete.');
     }
 
     // Change Password

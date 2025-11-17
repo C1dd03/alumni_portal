@@ -36,9 +36,17 @@
         <i class="bi bi-graph-up"></i>
         <span>Reports</span>
     </a>
-    <a href="{{ route('admin.activity_logs') }}" class="active">
+    <a href="{{ route('admin.activity_logs') }}" class="nav-item active">
         <i class="bi bi-clock-history"></i>
         <span>Activity Logs</span>
+    </a>
+    <a href="{{ route('admin.settings') }}" class="nav-item">
+        <i class="bi bi-gear"></i>
+        <span>Settings</span>
+    </a>
+    <a href="#" class="nav-item" data-logout>
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Logout</span>
     </a>
 @endsection
 

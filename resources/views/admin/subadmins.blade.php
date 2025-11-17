@@ -31,6 +31,14 @@
         <i class="bi bi-file-earmark-text"></i>
         <span>System Reports</span>
     </a>
+    <a href="{{ route('admin.activity_logs') }}" class="nav-item">
+        <i class="bi bi-clock-history"></i>
+        <span>Activity Logs</span>
+    </a>
+    <a href="{{ route('admin.settings') }}" class="nav-item">
+        <i class="bi bi-gear"></i>
+        <span>Settings</span>
+    </a>
     <a href="#" class="nav-item" data-logout>
         <i class="bi bi-box-arrow-right"></i>
         <span>Logout</span>
