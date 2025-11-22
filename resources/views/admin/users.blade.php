@@ -152,7 +152,9 @@
 
                                 <button type="button" class="btn-action btn-info" title="Change Role" 
                                     data-bs-toggle="modal" data-bs-target="#changeRoleModal{{ $user->id }}">
-                                    <i class="bi bi-person-gear"></i>
+                                   <i class="bi bi-gear-wide-connected"></i>
+
+
                                 </button>
 
                                 <a href="{{ route('admin.activity_logs') }}?user_id={{ $user->id }}" 

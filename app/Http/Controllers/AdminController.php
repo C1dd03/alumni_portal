@@ -143,7 +143,8 @@ class AdminController extends Controller
     public function createSubAdmin(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
             'organization_id' => 'required|exists:organizations,id',
             'password' => 'required|string|min:8|confirmed',
@@ -155,6 +156,8 @@ class AdminController extends Controller
             return back()->with('error', 'Cannot assign sub-admin to inactive organization.');
         }
 
+        // Generate full name from first and last name
+        $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
         $validated['role'] = 'sub_admin';
         $validated['status'] = 'active';
         $validated['password'] = Hash::make($validated['password']);
@@ -171,10 +174,14 @@ class AdminController extends Controller
         $subAdmin = User::where('role', 'sub_admin')->findOrFail($id);
         
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
             'organization_id' => 'required|exists:organizations,id',
         ]);
+
+        // Generate full name from first and last name
+        $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
 
         $subAdmin->update($validated);
         

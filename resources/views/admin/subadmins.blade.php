@@ -149,8 +149,13 @@
                                     @method('PUT')
                                     <div class="modal-body">
                                         <div class="mb-3">
-                                            <label class="form-label">Full Name *</label>
-                                            <input type="text" class="form-control" name="name" value="{{ $subAdmin->name }}" required>
+                                            <label class="form-label">First Name *</label>
+                                            <input type="text" class="form-control" name="first_name" value="{{ $subAdmin->first_name }}" required>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Last Name *</label>
+                                            <input type="text" class="form-control" name="last_name" value="{{ $subAdmin->last_name }}" required>
                                         </div>
                                         
                                         <div class="mb-3">
@@ -203,8 +208,13 @@
                     @csrf
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label">Full Name *</label>
-                            <input type="text" class="form-control" name="name" required>
+                            <label class="form-label">First Name *</label>
+                            <input type="text" class="form-control" name="first_name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Last Name *</label>
+                            <input type="text" class="form-control" name="last_name" required>
                         </div>
                         
                         <div class="mb-3">
@@ -226,6 +236,11 @@
                             <label class="form-label">Password *</label>
                             <input type="password" class="form-control" name="password" required minlength="8">
                             <small class="text-muted">Minimum 8 characters</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Confirm Password *</label>
+                            <input type="password" class="form-control" name="password_confirmation" required minlength="8">
                         </div>
                     </div>
                     <div class="modal-footer">
