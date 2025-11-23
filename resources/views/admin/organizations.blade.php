@@ -89,7 +89,7 @@
 
     <div class="row">
         @forelse($organizations as $org)
-            <div class="col-md-4 mb-3">
+            <div class="col-md-6 mb-3">
                 <div class="stats-card">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>

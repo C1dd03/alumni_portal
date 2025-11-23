@@ -807,12 +807,14 @@ class AdminController extends Controller
             $query->where('model_type', $request->model_type);
         }
         
-        $logs = $query->latest()->paginate(15);
+        // Show more logs per page and preserve current filters across pagination links
+        $logs = $query->latest()->paginate(50)->withQueryString();
         
-        // Get unique actions for filter dropdown
-        $actions = ActivityLog::select('action')->distinct()->pluck('action');
+        // Get unique actions and model types for filter dropdowns
+        $actions = ActivityLog::select('action')->distinct()->orderBy('action')->pluck('action');
+        $modelTypes = ActivityLog::select('model_type')->whereNotNull('model_type')->distinct()->orderBy('model_type')->pluck('model_type');
         
-        return view('admin.activity_logs', compact('logs', 'actions'));
+        return view('admin.activity_logs', compact('logs', 'actions', 'modelTypes'));
     }
     
     // View detailed user activity

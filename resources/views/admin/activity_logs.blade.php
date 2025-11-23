@@ -71,12 +71,22 @@
                     <label class="form-label">Action</label>
                     <select class="form-select" name="action">
                         <option value="">All Actions</option>
-                        <option value="login" {{ request('action') == 'login' ? 'selected' : '' }}>Login</option>
-                        <option value="logout" {{ request('action') == 'logout' ? 'selected' : '' }}>Logout</option>
-                        <option value="approve_user" {{ request('action') == 'approve_user' ? 'selected' : '' }}>Approve User</option>
-                        <option value="deactivate_user" {{ request('action') == 'deactivate_user' ? 'selected' : '' }}>Deactivate User</option>
-                        <option value="create_event" {{ request('action') == 'create_event' ? 'selected' : '' }}>Create Event</option>
-                        <option value="register_event" {{ request('action') == 'register_event' ? 'selected' : '' }}>Register Event</option>
+                        @foreach($actions as $action)
+                            <option value="{{ $action }}" {{ request('action') === $action ? 'selected' : '' }}>
+                                {{ str_replace('_', ' ', ucfirst($action)) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Model Type</label>
+                    <select class="form-select" name="model_type">
+                        <option value="">All Resources</option>
+                        @foreach($modelTypes as $type)
+                            <option value="{{ $type }}" {{ request('model_type') === $type ? 'selected' : '' }}>
+                                {{ class_basename($type) }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -101,6 +111,16 @@
 
     <div class="card">
         <div class="card-body">
+            @if($logs->total() > 0)
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="text-muted small">
+                        Showing {{ $logs->firstItem() }}–{{ $logs->lastItem() }} of {{ $logs->total() }} logs
+                    </div>
+                    <div class="text-muted small">
+                        Page {{ $logs->currentPage() }} of {{ $logs->lastPage() }}
+                    </div>
+                </div>
+            @endif
             <div class="table-responsive">
                 <table class="table table-hover">
                     <thead>
