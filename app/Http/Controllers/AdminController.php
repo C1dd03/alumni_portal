@@ -156,6 +156,11 @@ class AdminController extends Controller
             return back()->with('error', 'Cannot assign sub-admin to inactive organization.');
         }
 
+        // Check if organization already has a sub-admin assigned
+        if ($organization->admin_id) {
+            return back()->with('error', 'This organization already has a sub-admin assigned.');
+        }
+
         // Generate full name from first and last name
         $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
         $validated['role'] = 'sub_admin';
@@ -164,14 +169,18 @@ class AdminController extends Controller
 
         $subAdmin = User::create($validated);
         
+        // Update organization to reflect the sub-admin assignment
+        $organization->update(['admin_id' => $subAdmin->id]);
+        
         ActivityLog::log('create_subadmin', "Created sub-admin: {$subAdmin->name} for organization: {$organization->name}", 'User', $subAdmin->id);
         
-        return back()->with('success', 'Sub-admin created successfully.');
+        return back()->with('success', 'Sub-admin created and assigned to organization successfully.');
     }
 
     public function editSubAdmin(Request $request, $id)
     {
         $subAdmin = User::where('role', 'sub_admin')->findOrFail($id);
+        $oldOrganizationId = $subAdmin->organization_id;
         
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
@@ -179,6 +188,33 @@ class AdminController extends Controller
             'email' => 'required|email|unique:users,email,' . $id,
             'organization_id' => 'required|exists:organizations,id',
         ]);
+
+        $newOrganizationId = $validated['organization_id'];
+        
+        // Verify new organization is active
+        $newOrganization = Organization::findOrFail($newOrganizationId);
+        if ($newOrganization->status !== 'active') {
+            return back()->with('error', 'Cannot assign sub-admin to inactive organization.');
+        }
+        
+        // If organization changed, update both old and new organizations
+        if ($oldOrganizationId != $newOrganizationId) {
+            // Check if new organization already has a different sub-admin
+            if ($newOrganization->admin_id && $newOrganization->admin_id != $id) {
+                return back()->with('error', 'The selected organization already has a sub-admin assigned.');
+            }
+            
+            // Remove from old organization
+            if ($oldOrganizationId) {
+                $oldOrganization = Organization::find($oldOrganizationId);
+                if ($oldOrganization && $oldOrganization->admin_id == $id) {
+                    $oldOrganization->update(['admin_id' => null]);
+                }
+            }
+            
+            // Assign to new organization
+            $newOrganization->update(['admin_id' => $id]);
+        }
 
         // Generate full name from first and last name
         $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
@@ -194,6 +230,15 @@ class AdminController extends Controller
     {
         $subAdmin = User::where('role', 'sub_admin')->findOrFail($id);
         $subAdminName = $subAdmin->name;
+        
+        // Remove sub-admin assignment from organization if exists
+        if ($subAdmin->organization_id) {
+            $organization = Organization::find($subAdmin->organization_id);
+            if ($organization && $organization->admin_id == $id) {
+                $organization->update(['admin_id' => null]);
+            }
+        }
+        
         $subAdmin->delete();
         
         ActivityLog::log('delete_subadmin', "Deleted sub-admin: {$subAdminName}", 'User', $id);
@@ -205,6 +250,7 @@ class AdminController extends Controller
     public function organizations()
     {
         $organizations = Organization::withCount(['members', 'events', 'announcements'])
+            ->with('admin')
             ->latest()
             ->paginate(15);
         $stats = [
@@ -214,7 +260,40 @@ class AdminController extends Controller
             'suspended' => Organization::where('status', 'suspended')->count(),
         ];
 
-        return view('admin.organizations', compact('organizations', 'stats'));
+        // Get available sub-admins (those not assigned to any organization)
+        $availableSubAdmins = User::where('role', 'sub_admin')
+            ->where('status', 'active')
+            ->whereNull('organization_id')
+            ->get();
+
+        return view('admin.organizations', compact('organizations', 'stats', 'availableSubAdmins'));
+    }
+
+    public function createOrganization(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255|unique:organizations,name',
+            'description' => 'nullable|string',
+            'category' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email',
+            'contact_phone' => 'nullable|string|max:255',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'status' => 'nullable|in:pending,active',
+        ]);
+
+        // Set default status to active when admin creates organization
+        $validated['status'] = $validated['status'] ?? 'active';
+
+        if ($request->hasFile('logo')) {
+            $path = $request->file('logo')->store('organization_logos', 'public');
+            $validated['logo'] = $path;
+        }
+
+        $organization = Organization::create($validated);
+        
+        ActivityLog::log('create_organization', "Created organization: {$organization->name}", 'Organization', $organization->id);
+        
+        return back()->with('success', 'Organization created successfully.');
     }
 
     public function approveOrganization($id)
@@ -286,6 +365,96 @@ class AdminController extends Controller
         ActivityLog::log('reject_organization', "Rejected organization: {$org->name}", 'Organization', $org->id);
         
         return back()->with('success', 'Organization rejected.');
+    }
+
+    public function deleteOrganization($id)
+    {
+        $org = Organization::findOrFail($id);
+        $orgName = $org->name;
+        
+        // Check if organization has members
+        if ($org->members()->count() > 0) {
+            return back()->with('error', 'Cannot delete organization with active members. Please remove all members first.');
+        }
+        
+        // Remove sub-admin assignment if exists
+        if ($org->admin_id) {
+            $subAdmin = User::find($org->admin_id);
+            if ($subAdmin) {
+                $subAdmin->update(['organization_id' => null]);
+            }
+        }
+        
+        $org->delete();
+        
+        ActivityLog::log('delete_organization', "Deleted organization: {$orgName}", 'Organization', $id);
+        
+        return back()->with('success', 'Organization deleted successfully.');
+    }
+
+    public function assignSubAdmin(Request $request, $id)
+    {
+        $org = Organization::findOrFail($id);
+        
+        $validated = $request->validate([
+            'sub_admin_id' => 'required|exists:users,id',
+        ]);
+
+        $subAdmin = User::findOrFail($validated['sub_admin_id']);
+        
+        // Verify user is a sub-admin
+        if ($subAdmin->role !== 'sub_admin') {
+            return back()->with('error', 'Selected user is not a sub-admin.');
+        }
+        
+        // Verify sub-admin is not already assigned to another organization
+        if ($subAdmin->organization_id && $subAdmin->organization_id != $id) {
+            return back()->with('error', 'Sub-admin is already assigned to another organization.');
+        }
+        
+        // Verify organization is active
+        if ($org->status !== 'active') {
+            return back()->with('error', 'Cannot assign sub-admin to inactive organization.');
+        }
+        
+        // Remove previous sub-admin if exists
+        if ($org->admin_id && $org->admin_id != $validated['sub_admin_id']) {
+            $previousSubAdmin = User::find($org->admin_id);
+            if ($previousSubAdmin) {
+                $previousSubAdmin->update(['organization_id' => null]);
+            }
+        }
+        
+        // Assign new sub-admin
+        $org->update(['admin_id' => $validated['sub_admin_id']]);
+        $subAdmin->update(['organization_id' => $id]);
+        
+        ActivityLog::log('assign_subadmin', "Assigned sub-admin {$subAdmin->name} to organization: {$org->name}", 'Organization', $org->id);
+        
+        return back()->with('success', 'Sub-admin assigned successfully.');
+    }
+
+    public function unassignSubAdmin($id)
+    {
+        $org = Organization::findOrFail($id);
+        
+        if (!$org->admin_id) {
+            return back()->with('error', 'No sub-admin assigned to this organization.');
+        }
+        
+        $subAdmin = User::find($org->admin_id);
+        if ($subAdmin) {
+            $subAdmin->update(['organization_id' => null]);
+            $subAdminName = $subAdmin->name;
+        } else {
+            $subAdminName = 'Unknown';
+        }
+        
+        $org->update(['admin_id' => null]);
+        
+        ActivityLog::log('unassign_subadmin', "Unassigned sub-admin {$subAdminName} from organization: {$org->name}", 'Organization', $org->id);
+        
+        return back()->with('success', 'Sub-admin unassigned successfully.');
     }
 
     // Event Management

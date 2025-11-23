@@ -39,11 +39,15 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     
     // Organization Management
     Route::get('/organizations', [AdminController::class, 'organizations'])->name('organizations');
+    Route::post('/organizations', [AdminController::class, 'createOrganization'])->name('organizations.create');
     Route::post('/organizations/{id}/approve', [AdminController::class, 'approveOrganization'])->name('organizations.approve');
     Route::post('/organizations/{id}/reject', [AdminController::class, 'rejectOrganization'])->name('organizations.reject');
     Route::post('/organizations/{id}/suspend', [AdminController::class, 'suspendOrganization'])->name('organizations.suspend');
     Route::post('/organizations/{id}/deactivate', [AdminController::class, 'deactivateOrganization'])->name('organizations.deactivate');
     Route::put('/organizations/{id}', [AdminController::class, 'editOrganization'])->name('organizations.edit');
+    Route::delete('/organizations/{id}', [AdminController::class, 'deleteOrganization'])->name('organizations.delete');
+    Route::post('/organizations/{id}/assign-subadmin', [AdminController::class, 'assignSubAdmin'])->name('organizations.assign_subadmin');
+    Route::post('/organizations/{id}/unassign-subadmin', [AdminController::class, 'unassignSubAdmin'])->name('organizations.unassign_subadmin');
     
     // Event Management
     Route::get('/events', [AdminController::class, 'events'])->name('events');

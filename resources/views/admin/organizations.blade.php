@@ -49,8 +49,11 @@
     <div class="dashboard-header">
         <div>
             <h1>Organization Management</h1>
-            <p class="text-muted mb-0">Approve, edit, suspend organizations and monitor their activities</p>
+            <p class="text-muted mb-0">Create, approve, edit, suspend organizations and assign sub-admins</p>
         </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createOrganizationModal">
+            <i class="bi bi-plus-circle"></i> Create Organization
+        </button>
     </div>
 
     <div class="row mb-4">
@@ -102,6 +105,11 @@
                                     <span class="badge bg-danger">Suspended</span>
                                 @endif
                             </small>
+                            @if($org->admin)
+                                <br><small class="text-muted">Sub-Admin: <strong>{{ $org->admin->name }}</strong></small>
+                            @else
+                                <br><small class="text-muted">Sub-Admin: <span class="text-warning">Not Assigned</span></small>
+                            @endif
                         </div>
                         <div class="table-actions">
                             @if($org->status === 'pending')
@@ -155,6 +163,18 @@
                             <button class="btn-action btn-edit" title="Edit" data-bs-toggle="modal" data-bs-target="#editOrganizationModal{{ $org->id }}">
                                 <i class="bi bi-pencil"></i>
                             </button>
+                            
+                            <button class="btn-action btn-primary" title="Assign Sub-Admin" data-bs-toggle="modal" data-bs-target="#assignSubAdminModal{{ $org->id }}">
+                                <i class="bi bi-person-plus"></i>
+                            </button>
+                            
+                            <form action="{{ route('admin.organizations.delete', $org->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this organization? This action cannot be undone.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-action btn-delete" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
                         </div>
                     </div>
                     <p class="mt-2 mb-0 small">{{ $org->description }}</p>
@@ -165,6 +185,64 @@
                 <p class="text-center text-muted">No organizations found</p>
             </div>
         @endforelse
+    </div>
+
+    <!-- Create Organization Modal -->
+    <div class="modal fade" id="createOrganizationModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ route('admin.organizations.create') }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Create New Organization</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <input type="text" class="form-control" name="category" placeholder="e.g., Academic, Sports, Cultural">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Contact Email</label>
+                            <input type="email" class="form-control" name="contact_email">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Contact Phone</label>
+                            <input type="text" class="form-control" name="contact_phone">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Logo</label>
+                            <input type="file" class="form-control" name="logo" accept="image/*">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-control" name="status">
+                                <option value="active" selected>Active</option>
+                                <option value="pending">Pending</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Organization</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Edit Organization Modals -->
@@ -218,6 +296,65 @@
                         <button type="submit" class="btn btn-primary">Update Organization</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+    @endforeach
+
+    <!-- Assign Sub-Admin Modals -->
+    @foreach($organizations as $org)
+    <div class="modal fade" id="assignSubAdminModal{{ $org->id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Manage Sub-Admin for {{ $org->name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @if($org->admin)
+                        <div class="alert alert-info">
+                            <strong>Current Sub-Admin:</strong> {{ $org->admin->name }} ({{ $org->admin->email }})
+                        </div>
+                        <form action="{{ route('admin.organizations.unassign_subadmin', $org->id) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn btn-warning w-100" onclick="return confirm('Are you sure you want to unassign this sub-admin?')">
+                                <i class="bi bi-person-x"></i> Unassign Sub-Admin
+                            </button>
+                        </form>
+                        <hr>
+                        <p class="text-muted">Or assign a different sub-admin:</p>
+                    @else
+                        <p class="text-muted">No sub-admin currently assigned to this organization.</p>
+                    @endif
+                    
+                    @if($org->status === 'active')
+                        <form action="{{ route('admin.organizations.assign_subadmin', $org->id) }}" method="POST">
+                            @csrf
+                            <div class="mb-3">
+                                <label class="form-label">Select Sub-Admin *</label>
+                                <select class="form-control" name="sub_admin_id" required>
+                                    <option value="">Choose a sub-admin...</option>
+                                    @foreach($availableSubAdmins as $subAdmin)
+                                        <option value="{{ $subAdmin->id }}">{{ $subAdmin->name }} ({{ $subAdmin->email }})</option>
+                                    @endforeach
+                                    @if($org->admin)
+                                        <option value="{{ $org->admin->id }}" selected>{{ $org->admin->name }} (Current)</option>
+                                    @endif
+                                </select>
+                                @if($availableSubAdmins->count() === 0 && !$org->admin)
+                                    <small class="text-muted">No available sub-admins. Please create a sub-admin first.</small>
+                                @endif
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100" @if($availableSubAdmins->count() === 0 && !$org->admin) disabled @endif>
+                                <i class="bi bi-person-check"></i> Assign Sub-Admin
+                            </button>
+                        </form>
+                    @else
+                        <div class="alert alert-warning">
+                            Organization must be active to assign a sub-admin.
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
