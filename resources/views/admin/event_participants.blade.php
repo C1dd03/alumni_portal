@@ -107,25 +107,32 @@
 
     <!-- Participant Statistics -->
     <div class="row mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="stats-card">
                 <h3>{{ $stats['total_registered'] ?? 0 }}</h3>
                 <p class="text-muted mb-0">Total Registered</p>
                 <small class="text-muted">All participants</small>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="stats-card">
                 <h3>{{ $stats['attended'] ?? 0 }}</h3>
                 <p class="text-muted mb-0">Attended</p>
                 <small class="text-muted">Confirmed attendance</small>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="stats-card">
-                <h3>{{ $stats['pending'] ?? 0 }}</h3>
-                <p class="text-muted mb-0">Pending</p>
-                <small class="text-muted">Not yet attended</small>
+                <h3>{{ $stats['total_sponsorships'] ?? 0 }}</h3>
+                <p class="text-muted mb-0">Sponsorships</p>
+                <small class="text-muted">Confirmed donations</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3>₱{{ number_format($stats['total_funding'] ?? 0, 2) }}</h3>
+                <p class="text-muted mb-0">Total Funding</p>
+                <small class="text-muted">QR: ₱{{ number_format($stats['qr_donations'] ?? 0, 2) }}</small>
             </div>
         </div>
     </div>
@@ -209,6 +216,92 @@
             @else
             <div class="alert alert-info mt-3">
                 <i class="bi bi-info-circle"></i> No participants have registered for this event yet.
+            </div>
+            @endif
+        </div>
+    </div>
+
+    <!-- Event Sponsorships/Donations -->
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title"><i class="bi bi-cash-coin"></i> Event Sponsorships & Donations</h5>
+            
+            @if($event->sponsorships->count() > 0)
+            <div class="table-responsive mt-3">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Sponsor Name</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Donated At</th>
+                            <th>Reference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($event->sponsorships as $index => $sponsorship)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td>
+                                <strong>{{ $sponsorship->sponsor_name }}</strong>
+                                @if($sponsorship->user)
+                                    <br><small class="text-muted">{{ $sponsorship->user->email }}</small>
+                                @elseif($sponsorship->sponsor_email)
+                                    <br><small class="text-muted">{{ $sponsorship->sponsor_email }}</small>
+                                @endif
+                            </td>
+                            <td>
+                                @if($sponsorship->type === 'qr_code')
+                                    <span class="badge bg-info"><i class="bi bi-qr-code"></i> QR Code</span>
+                                @elseif($sponsorship->type === 'cash')
+                                    <span class="badge bg-success"><i class="bi bi-cash"></i> Cash</span>
+                                @elseif($sponsorship->type === 'in_kind')
+                                    <span class="badge bg-warning"><i class="bi bi-gift"></i> In-Kind</span>
+                                @else
+                                    <span class="badge bg-secondary">{{ ucfirst($sponsorship->type) }}</span>
+                                @endif
+                            </td>
+                            <td><strong>₱{{ number_format($sponsorship->amount, 2) }}</strong></td>
+                            <td>
+                                @if($sponsorship->status === 'confirmed')
+                                    <span class="badge bg-success">Confirmed</span>
+                                @elseif($sponsorship->status === 'pending')
+                                    <span class="badge bg-warning">Pending</span>
+                                @else
+                                    <span class="badge bg-danger">Cancelled</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($sponsorship->donated_at)
+                                    <small>{{ $sponsorship->donated_at->format('M d, Y h:i A') }}</small>
+                                @else
+                                    <small class="text-muted">N/A</small>
+                                @endif
+                            </td>
+                            <td>
+                                @if($sponsorship->reference_number)
+                                    <small>{{ $sponsorship->reference_number }}</small>
+                                @else
+                                    <small class="text-muted">-</small>
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-active">
+                            <td colspan="3" class="text-end"><strong>Total Confirmed:</strong></td>
+                            <td><strong>₱{{ number_format($event->sponsorships()->where('status', 'confirmed')->sum('amount'), 2) }}</strong></td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            @else
+            <div class="alert alert-info mt-3">
+                <i class="bi bi-info-circle"></i> No sponsorships or donations recorded for this event yet.
             </div>
             @endif
         </div>

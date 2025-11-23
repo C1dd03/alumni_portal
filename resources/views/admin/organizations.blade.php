@@ -168,6 +168,10 @@
                                 <i class="bi bi-person-plus"></i>
                             </button>
                             
+                            <a href="{{ route('admin.organizations.activity', $org->id) }}" class="btn-action btn-info" title="View Activity">
+                                <i class="bi bi-activity"></i>
+                            </a>
+                            
                             <form action="{{ route('admin.organizations.delete', $org->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this organization? This action cannot be undone.')">
                                 @csrf
                                 @method('DELETE')

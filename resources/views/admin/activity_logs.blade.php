@@ -1,40 +1,35 @@
-@extends('layouts.dashboard')
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-shield-check', 'sidebarTitle' => 'ADMINISTRATOR'])
 
 @section('title', 'Activity Logs')
 
-@php
-    $sidebarIcon = 'bi-clock-history';
-    $sidebarTitle = 'Activity Logs';
-@endphp
-
 @section('sidebar')
-    <a href="{{ route('admin.dashboard') }}">
+    <a href="{{ route('admin.dashboard') }}" class="nav-item">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
     </a>
-    <a href="{{ route('admin.users') }}">
-        <i class="bi bi-person-check"></i>
+    <a href="{{ route('admin.users') }}" class="nav-item">
+        <i class="bi bi-people"></i>
         <span>User Accounts</span>
     </a>
-    <a href="{{ route('admin.subadmins') }}">
-        <i class="bi bi-people-fill"></i>
-        <span>Sub-Admins</span>
+    <a href="{{ route('admin.subadmins') }}" class="nav-item">
+        <i class="bi bi-person-badge"></i>
+        <span>Sub-Admin Management</span>
     </a>
-    <a href="{{ route('admin.organizations') }}">
+    <a href="{{ route('admin.organizations') }}" class="nav-item">
         <i class="bi bi-building"></i>
-        <span>Organizations</span>
+        <span>Organization Management</span>
     </a>
-    <a href="{{ route('admin.events') }}">
+    <a href="{{ route('admin.events') }}" class="nav-item">
         <i class="bi bi-calendar-event"></i>
-        <span>Events</span>
+        <span>Event Management</span>
     </a>
-    <a href="{{ route('admin.announcements') }}">
+    <a href="{{ route('admin.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
-    <a href="{{ route('admin.reports') }}">
-        <i class="bi bi-graph-up"></i>
-        <span>Reports</span>
+    <a href="{{ route('admin.reports') }}" class="nav-item">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>System Reports</span>
     </a>
     <a href="{{ route('admin.activity_logs') }}" class="nav-item active">
         <i class="bi bi-clock-history"></i>
@@ -51,8 +46,11 @@
 @endsection
 
 @section('content')
-    <div class="main-header">
-        <h1><i class="bi bi-clock-history"></i> System Activity Logs</h1>
+    <div class="dashboard-header">
+        <div>
+            <h1>System Activity Logs</h1>
+            <p class="text-muted mb-0">Monitor all system activities, logins, and user actions</p>
+        </div>
     </div>
 
     <div class="card mb-4">
@@ -101,68 +99,72 @@
         </div>
     </div>
 
-    <div class="table-container">
-        <table>
-            <thead>
-                <tr>
-                    <th>Timestamp</th>
-                    <th>User</th>
-                    <th>Action</th>
-                    <th>Description</th>
-                    <th>IP Address</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($logs as $log)
-                    <tr>
-                        <td>
-                            <small>{{ $log->created_at->format('M d, Y') }}</small><br>
-                            <small class="text-muted">{{ $log->created_at->format('h:i A') }}</small>
-                        </td>
-                        <td>
-                            @if($log->user)
-                                <strong>{{ $log->user->name }}</strong><br>
-                                <small class="text-muted">{{ ucfirst($log->user->role) }}</small>
-                            @else
-                                <span class="text-muted">System</span>
-                            @endif
-                        </td>
-                        <td>
-                            @php
-                                $actionBadges = [
-                                    'login' => 'bg-success',
-                                    'logout' => 'bg-secondary',
-                                    'approve_user' => 'bg-primary',
-                                    'deactivate_user' => 'bg-warning',
-                                    'delete_user' => 'bg-danger',
-                                    'create_event' => 'bg-info',
-                                    'register_event' => 'bg-success',
-                                    'cancel_event' => 'bg-warning',
-                                ];
-                                $badgeClass = $actionBadges[$log->action] ?? 'bg-secondary';
-                            @endphp
-                            <span class="badge {{ $badgeClass }}">{{ str_replace('_', ' ', ucfirst($log->action)) }}</span>
-                        </td>
-                        <td>
-                            {{ $log->description ?? '-' }}
-                            @if($log->model_type && $log->model_id)
-                                <br><small class="text-muted">{{ class_basename($log->model_type) }} ID: {{ $log->model_id }}</small>
-                            @endif
-                        </td>
-                        <td>
-                            <code>{{ $log->ip_address }}</code>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">No activity logs found.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Description</th>
+                            <th>IP Address</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($logs as $log)
+                            <tr>
+                                <td>
+                                    <small>{{ $log->created_at->format('M d, Y') }}</small><br>
+                                    <small class="text-muted">{{ $log->created_at->format('h:i A') }}</small>
+                                </td>
+                                <td>
+                                    @if($log->user)
+                                        <strong>{{ $log->user->name }}</strong><br>
+                                        <small class="text-muted">{{ ucfirst($log->user->role) }}</small>
+                                    @else
+                                        <span class="text-muted">System</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @php
+                                        $actionBadges = [
+                                            'login' => 'bg-success',
+                                            'logout' => 'bg-secondary',
+                                            'approve_user' => 'bg-primary',
+                                            'deactivate_user' => 'bg-warning',
+                                            'delete_user' => 'bg-danger',
+                                            'create_event' => 'bg-info',
+                                            'register_event' => 'bg-success',
+                                            'cancel_event' => 'bg-warning',
+                                        ];
+                                        $badgeClass = $actionBadges[$log->action] ?? 'bg-secondary';
+                                    @endphp
+                                    <span class="badge {{ $badgeClass }}">{{ str_replace('_', ' ', ucfirst($log->action)) }}</span>
+                                </td>
+                                <td>
+                                    {{ $log->description ?? '-' }}
+                                    @if($log->model_type && $log->model_id)
+                                        <br><small class="text-muted">{{ class_basename($log->model_type) }} ID: {{ $log->model_id }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <code>{{ $log->ip_address }}</code>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No activity logs found.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
-    <div class="pagination-wrapper">
+    <div class="d-flex justify-content-center mt-4">
         {{ $logs->links() }}
     </div>
 @endsection

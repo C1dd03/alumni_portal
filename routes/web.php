@@ -48,6 +48,7 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     Route::delete('/organizations/{id}', [AdminController::class, 'deleteOrganization'])->name('organizations.delete');
     Route::post('/organizations/{id}/assign-subadmin', [AdminController::class, 'assignSubAdmin'])->name('organizations.assign_subadmin');
     Route::post('/organizations/{id}/unassign-subadmin', [AdminController::class, 'unassignSubAdmin'])->name('organizations.unassign_subadmin');
+    Route::get('/organizations/{id}/activity', [AdminController::class, 'viewOrganizationActivity'])->name('organizations.activity');
     
     // Event Management
     Route::get('/events', [AdminController::class, 'events'])->name('events');

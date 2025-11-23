@@ -48,6 +48,11 @@ class Event extends Model
             ->withTimestamps();
     }
 
+    public function sponsorships()
+    {
+        return $this->hasMany(EventSponsorship::class);
+    }
+
     // Helper methods
     public function isUniversityEvent()
     {

@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\Announcement;
 use App\Models\EventParticipant;
 use App\Models\ActivityLog;
+use App\Models\EventSponsorship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
@@ -457,6 +458,36 @@ class AdminController extends Controller
         return back()->with('success', 'Sub-admin unassigned successfully.');
     }
 
+    public function viewOrganizationActivity($id)
+    {
+        $organization = Organization::with(['admin', 'members', 'events', 'announcements'])->findOrFail($id);
+        
+        // Get organization activity logs
+        $activityLogs = ActivityLog::where('model_type', 'Organization')
+            ->where('model_id', $id)
+            ->orWhere(function($query) use ($organization) {
+                // Include activities by the organization's sub-admin
+                if ($organization->admin_id) {
+                    $query->where('user_id', $organization->admin_id);
+                }
+            })
+            ->latest()
+            ->paginate(20);
+        
+        $stats = [
+            'total_members' => $organization->members()->count(),
+            'total_events' => $organization->events()->count(),
+            'upcoming_events' => $organization->events()->where('event_date', '>', now())->count(),
+            'total_announcements' => $organization->announcements()->count(),
+            'recent_activity' => ActivityLog::where('model_type', 'Organization')
+                ->where('model_id', $id)
+                ->where('created_at', '>=', now()->subDays(30))
+                ->count(),
+        ];
+        
+        return view('admin.organization_activity', compact('organization', 'activityLogs', 'stats'));
+    }
+
     // Event Management
     public function events()
     {
@@ -557,11 +588,14 @@ class AdminController extends Controller
 
     public function viewEventParticipants($id)
     {
-        $event = Event::with(['participants.user', 'organization', 'creator'])->findOrFail($id);
+        $event = Event::with(['participants.user', 'organization', 'creator', 'sponsorships.user'])->findOrFail($id);
         $stats = [
             'total_registered' => $event->participants()->count(),
             'attended' => $event->participants()->whereNotNull('attended_at')->count(),
             'pending' => $event->participants()->whereNull('attended_at')->count(),
+            'total_sponsorships' => $event->sponsorships()->where('status', 'confirmed')->count(),
+            'total_funding' => $event->sponsorships()->where('status', 'confirmed')->sum('amount'),
+            'qr_donations' => $event->sponsorships()->where('type', 'qr_code')->where('status', 'confirmed')->sum('amount'),
         ];
         
         return view('admin.event_participants', compact('event', 'stats'));
@@ -663,7 +697,23 @@ class AdminController extends Controller
             'performance' => Organization::withCount(['members', 'events', 'announcements'])->get(),
         ];
 
-        return view('admin.reports', compact('alumniStats', 'eventStats', 'organizationStats'));
+        $sponsorshipStats = [
+            'total_sponsorships' => EventSponsorship::where('status', 'confirmed')->count(),
+            'total_funding' => EventSponsorship::where('status', 'confirmed')->sum('amount'),
+            'qr_donations' => EventSponsorship::where('type', 'qr_code')->where('status', 'confirmed')->sum('amount'),
+            'cash_donations' => EventSponsorship::where('type', 'cash')->where('status', 'confirmed')->sum('amount'),
+            'by_type' => EventSponsorship::where('status', 'confirmed')
+                ->selectRaw('type, count(*) as count, sum(amount) as total')
+                ->groupBy('type')
+                ->get(),
+            'recent_sponsorships' => EventSponsorship::with(['event', 'user'])
+                ->where('status', 'confirmed')
+                ->latest()
+                ->take(10)
+                ->get(),
+        ];
+
+        return view('admin.reports', compact('alumniStats', 'eventStats', 'organizationStats', 'sponsorshipStats'));
     }
 
     public function exportReport(Request $request)
@@ -757,7 +807,7 @@ class AdminController extends Controller
             $query->where('model_type', $request->model_type);
         }
         
-        $logs = $query->latest()->paginate(50);
+        $logs = $query->latest()->paginate(15);
         
         // Get unique actions for filter dropdown
         $actions = ActivityLog::select('action')->distinct()->pluck('action');

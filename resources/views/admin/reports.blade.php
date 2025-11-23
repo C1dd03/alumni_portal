@@ -154,6 +154,37 @@
         <div class="col-md-6">
             <div class="report-card">
                 <div>
+                    <h5><i class="bi bi-cash-coin"></i> Event Sponsorships & Funding</h5>
+                    <p class="text-muted mb-0">Track event sponsorships, donations, and QR-based contributions</p>
+                    <small class="text-muted">Total: ₱{{ number_format($sponsorshipStats['total_funding'] ?? 0, 2) }} ({{ $sponsorshipStats['total_sponsorships'] ?? 0 }} sponsors)</small>
+                </div>
+                <div class="mt-3">
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">QR Donations:</small>
+                            <h6>₱{{ number_format($sponsorshipStats['qr_donations'] ?? 0, 2) }}</h6>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Cash Donations:</small>
+                            <h6>₱{{ number_format($sponsorshipStats['cash_donations'] ?? 0, 2) }}</h6>
+                        </div>
+                    </div>
+                    @if(isset($sponsorshipStats['by_type']) && $sponsorshipStats['by_type']->count() > 0)
+                    <div class="mt-2">
+                        <small class="text-muted">By Type:</small>
+                        <ul class="list-unstyled mt-1">
+                            @foreach($sponsorshipStats['by_type'] as $type)
+                            <li><strong>{{ ucfirst(str_replace('_', ' ', $type->type)) }}:</strong> {{ $type->count }} (₱{{ number_format($type->total, 2) }})</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="report-card">
+                <div>
                     <h5><i class="bi bi-shield-check"></i> Security Audit</h5>
                     <p class="text-muted mb-0">System security logs and suspicious activities</p>
                     <small class="text-muted">Monitor security events</small>
@@ -169,18 +200,45 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-6">
+    </div>
+
+    @if(isset($sponsorshipStats['recent_sponsorships']) && $sponsorshipStats['recent_sponsorships']->count() > 0)
+    <div class="row mt-3">
+        <div class="col-12">
             <div class="report-card">
-                <div>
-                    <h5><i class="bi bi-gear"></i> System Health</h5>
-                    <p class="text-muted mb-0">System performance, uptime, and maintenance logs</p>
-                    <small class="text-muted">Overall system status</small>
-                </div>
-                <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" onclick="alert('System health monitoring coming soon')">View Status</button>
-                    <button class="btn btn-outline-secondary">Download PDF</button>
+                <h5><i class="bi bi-clock-history"></i> Recent Sponsorships</h5>
+                <div class="table-responsive mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Sponsor</th>
+                                <th>Event</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($sponsorshipStats['recent_sponsorships'] as $sponsorship)
+                            <tr>
+                                <td>{{ $sponsorship->sponsor_name }}</td>
+                                <td>{{ $sponsorship->event->title ?? 'N/A' }}</td>
+                                <td>
+                                    @if($sponsorship->type === 'qr_code')
+                                        <span class="badge bg-info">QR Code</span>
+                                    @else
+                                        <span class="badge bg-secondary">{{ ucfirst($sponsorship->type) }}</span>
+                                    @endif
+                                </td>
+                                <td>₱{{ number_format($sponsorship->amount, 2) }}</td>
+                                <td>{{ $sponsorship->donated_at ? $sponsorship->donated_at->format('M d, Y') : $sponsorship->created_at->format('M d, Y') }}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
+    @endif
 @endsection
