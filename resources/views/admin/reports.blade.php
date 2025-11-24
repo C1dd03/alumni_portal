@@ -128,7 +128,9 @@
                     <small class="text-muted">Compare organization metrics</small>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" onclick="alert('Organization performance reports are generated in the main reports view')">View Reports</button>
+                    <a href="{{ route('admin.organization_reports') }}" class="btn btn-primary">
+                        <i class="bi bi-graph-up-arrow"></i> View Reports
+                    </a>
                 </div>
             </div>
         </div>

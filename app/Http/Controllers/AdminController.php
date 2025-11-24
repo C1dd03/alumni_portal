@@ -1124,4 +1124,421 @@ class AdminController extends Controller
         // This is a placeholder implementation
         return back()->with('info', 'PDF export functionality requires additional setup. Please use CSV export for now.');
     }
+
+    // Organization Performance Reports
+    public function organizationReports(Request $request)
+    {
+        $query = Organization::withCount(['members', 'events'])
+            ->with('admin');
+
+        // Apply filters
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('date_range')) {
+            $dateRange = $request->date_range;
+            $query->whereHas('events', function($q) use ($dateRange) {
+                switch($dateRange) {
+                    case 'today':
+                        $q->whereDate('event_date', today());
+                        break;
+                    case 'week':
+                        $q->whereBetween('event_date', [now()->startOfWeek(), now()->endOfWeek()]);
+                        break;
+                    case 'month':
+                        $q->whereMonth('event_date', now()->month)
+                          ->whereYear('event_date', now()->year);
+                        break;
+                    case 'year':
+                        $q->whereYear('event_date', now()->year);
+                        break;
+                }
+            });
+        }
+
+        $organizations = $query->get()->map(function($org) use ($request) {
+            // Calculate total attendance
+            $totalAttendance = EventParticipant::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'attended')->count();
+
+            // Calculate total funds
+            $sponsorshipsQuery = EventSponsorship::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'confirmed');
+
+            if ($request->filled('funding_type')) {
+                $sponsorshipsQuery->where('type', $request->funding_type);
+            }
+
+            $totalFunds = $sponsorshipsQuery->sum('amount');
+            $qrFunds = EventSponsorship::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'confirmed')->where('type', 'qr_code')->sum('amount');
+            
+            $cashFunds = EventSponsorship::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'confirmed')->where('type', 'cash')->sum('amount');
+
+            // Calculate performance score
+            $eventsScore = min(($org->events_count / 10) * 30, 30); // Max 30 points
+            $attendanceScore = min(($totalAttendance / 100) * 30, 30); // Max 30 points
+            $membersScore = min(($org->members_count / 50) * 20, 20); // Max 20 points
+            $fundsScore = min(($totalFunds / 10000) * 20, 20); // Max 20 points
+            $performanceScore = $eventsScore + $attendanceScore + $membersScore + $fundsScore;
+
+            // Apply attendance level filter
+            if ($request->filled('attendance_level')) {
+                $level = $request->attendance_level;
+                if (($level === 'high' && $totalAttendance <= 50) ||
+                    ($level === 'medium' && ($totalAttendance < 20 || $totalAttendance > 50)) ||
+                    ($level === 'low' && $totalAttendance >= 20)) {
+                    return null;
+                }
+            }
+
+            $org->total_attendance = $totalAttendance;
+            $org->total_funds = $totalFunds;
+            $org->qr_funds = $qrFunds;
+            $org->cash_funds = $cashFunds;
+            $org->performance_score = $performanceScore;
+
+            return $org;
+        })->filter();
+
+        // Calculate summary statistics
+        $totalOrganizations = $organizations->count();
+        $totalEvents = $organizations->sum('events_count');
+        $totalAttendance = $organizations->sum('total_attendance');
+        $totalFunds = $organizations->sum('total_funds');
+
+        ActivityLog::log('view_organization_reports', 'Viewed organization performance reports');
+
+        return view('admin.organization-reports', compact(
+            'organizations',
+            'totalOrganizations',
+            'totalEvents',
+            'totalAttendance',
+            'totalFunds'
+        ));
+    }
+
+    public function organizationReportDetail($id)
+    {
+        $organization = Organization::with(['admin', 'members', 'events'])->findOrFail($id);
+
+        // Activity Summary
+        $totalEvents = $organization->events()->count();
+        $totalAttendance = EventParticipant::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })->where('status', 'attended')->count();
+        
+        $totalDonations = EventSponsorship::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })->where('status', 'confirmed')->sum('amount');
+        
+        $totalMembers = $organization->members()->count();
+
+        $activitySummary = [
+            'total_events' => $totalEvents,
+            'total_attendance' => $totalAttendance,
+            'total_donations' => $totalDonations,
+            'total_members' => $totalMembers,
+        ];
+
+        // Engagement Rating
+        $activeMembers = $organization->members()
+            ->whereHas('eventParticipations', function($q) {
+                $q->where('status', 'attended')
+                  ->where('created_at', '>=', now()->subMonths(3));
+            })->count();
+        
+        $activeMembersPercentage = $totalMembers > 0 ? round(($activeMembers / $totalMembers) * 100, 1) : 0;
+        
+        $avgAttendanceRate = 0;
+        if ($totalEvents > 0) {
+            $totalRegistrations = EventParticipant::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->count();
+            $avgAttendanceRate = $totalRegistrations > 0 ? round(($totalAttendance / $totalRegistrations) * 100, 1) : 0;
+        }
+
+        // Calculate trend (compare last 3 months vs previous 3 months)
+        $recentAttendance = EventParticipant::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id)
+              ->where('event_date', '>=', now()->subMonths(3));
+        })->where('status', 'attended')->count();
+
+        $previousAttendance = EventParticipant::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id)
+              ->whereBetween('event_date', [now()->subMonths(6), now()->subMonths(3)]);
+        })->where('status', 'attended')->count();
+
+        $trend = 'stable';
+        if ($recentAttendance > $previousAttendance * 1.1) {
+            $trend = 'growth';
+        } elseif ($recentAttendance < $previousAttendance * 0.9) {
+            $trend = 'decline';
+        }
+
+        $engagementScore = ($activeMembersPercentage * 0.4) + ($avgAttendanceRate * 0.6);
+
+        $engagementRating = [
+            'score' => $engagementScore,
+            'active_members_percentage' => $activeMembersPercentage,
+            'avg_attendance_rate' => $avgAttendanceRate,
+            'trend' => $trend,
+        ];
+
+        // Event Breakdown
+        $events = Event::where('organization_id', $organization->id)
+            ->withCount([
+                'participants',
+                'participants as attended_count' => function($q) {
+                    $q->where('status', 'attended');
+                }
+            ])
+            ->with(['sponsorships' => function($q) {
+                $q->where('status', 'confirmed');
+            }])
+            ->latest('event_date')
+            ->get()
+            ->map(function($event) {
+                $event->total_donations = $event->sponsorships->sum('amount');
+                return $event;
+            });
+
+        // Funding Summary
+        $sponsorships = EventSponsorship::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })
+        ->where('status', 'confirmed')
+        ->with('event')
+        ->latest('donated_at')
+        ->get();
+
+        $fundingSummary = [
+            'total_qr' => $sponsorships->where('type', 'qr_code')->sum('amount'),
+            'total_cash' => $sponsorships->where('type', 'cash')->sum('amount'),
+        ];
+
+        // Engagement Metrics
+        $engagementMetrics = [
+            'active_members' => $activeMembers,
+            'inactive_members' => $totalMembers - $activeMembers,
+            'active_percentage' => $activeMembersPercentage,
+            'inactive_percentage' => 100 - $activeMembersPercentage,
+        ];
+
+        // Engagement Trend (Last 6 months)
+        $engagementTrend = [
+            'months' => [],
+            'attendance' => [],
+        ];
+
+        for ($i = 5; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $engagementTrend['months'][] = $month->format('M Y');
+            
+            $monthAttendance = EventParticipant::whereHas('event', function($q) use ($organization, $month) {
+                $q->where('organization_id', $organization->id)
+                  ->whereMonth('event_date', $month->month)
+                  ->whereYear('event_date', $month->year);
+            })->where('status', 'attended')->count();
+            
+            $engagementTrend['attendance'][] = $monthAttendance;
+        }
+
+        ActivityLog::log('view_organization_detail_report', "Viewed detailed report for organization: {$organization->name}", 'Organization', $organization->id);
+
+        return view('admin.organization-report-detail', compact(
+            'organization',
+            'activitySummary',
+            'engagementRating',
+            'events',
+            'fundingSummary',
+            'sponsorships',
+            'engagementMetrics',
+            'engagementTrend'
+        ));
+    }
+
+    public function exportOrganizationReports(Request $request)
+    {
+        $format = $request->input('format', 'csv');
+        
+        ActivityLog::log('export_organization_reports', "Exported organization reports in {$format} format");
+        
+        if ($format === 'csv') {
+            return $this->exportOrganizationReportsCSV($request);
+        } elseif ($format === 'pdf') {
+            return $this->exportOrganizationReportsPDF($request);
+        }
+        
+        return back()->with('error', 'Export format not supported.');
+    }
+
+    private function exportOrganizationReportsCSV(Request $request)
+    {
+        $filename = 'organization_reports_' . date('Y-m-d') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename={$filename}",
+        ];
+
+        $callback = function() use ($request) {
+            $file = fopen('php://output', 'w');
+            
+            fputcsv($file, ['Organization Performance Reports']);
+            fputcsv($file, ['Generated on: ' . now()->format('F d, Y H:i:s')]);
+            fputcsv($file, []);
+            
+            fputcsv($file, ['Organization Name', 'Status', 'Total Members', 'Total Events', 'Total Attendance', 'QR Funds', 'Cash Funds', 'Total Funds', 'Performance Score']);
+            
+            $organizations = Organization::withCount(['members', 'events'])->get();
+            
+            foreach ($organizations as $org) {
+                $totalAttendance = EventParticipant::whereHas('event', function($q) use ($org) {
+                    $q->where('organization_id', $org->id);
+                })->where('status', 'attended')->count();
+
+                $qrFunds = EventSponsorship::whereHas('event', function($q) use ($org) {
+                    $q->where('organization_id', $org->id);
+                })->where('status', 'confirmed')->where('type', 'qr_code')->sum('amount');
+                
+                $cashFunds = EventSponsorship::whereHas('event', function($q) use ($org) {
+                    $q->where('organization_id', $org->id);
+                })->where('status', 'confirmed')->where('type', 'cash')->sum('amount');
+
+                $totalFunds = $qrFunds + $cashFunds;
+
+                $eventsScore = min(($org->events_count / 10) * 30, 30);
+                $attendanceScore = min(($totalAttendance / 100) * 30, 30);
+                $membersScore = min(($org->members_count / 50) * 20, 20);
+                $fundsScore = min(($totalFunds / 10000) * 20, 20);
+                $performanceScore = $eventsScore + $attendanceScore + $membersScore + $fundsScore;
+
+                fputcsv($file, [
+                    $org->name,
+                    ucfirst($org->status),
+                    $org->members_count,
+                    $org->events_count,
+                    $totalAttendance,
+                    number_format($qrFunds, 2),
+                    number_format($cashFunds, 2),
+                    number_format($totalFunds, 2),
+                    number_format($performanceScore, 1) . '%',
+                ]);
+            }
+            
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    private function exportOrganizationReportsPDF(Request $request)
+    {
+        return back()->with('info', 'PDF export functionality requires additional setup. Please use CSV export for now.');
+    }
+
+    public function exportOrganizationDetailReport(Request $request, $id)
+    {
+        $format = $request->input('format', 'csv');
+        $organization = Organization::findOrFail($id);
+        
+        ActivityLog::log('export_organization_detail_report', "Exported detailed report for organization: {$organization->name}", 'Organization', $organization->id);
+        
+        if ($format === 'csv') {
+            return $this->exportOrganizationDetailCSV($organization);
+        } elseif ($format === 'pdf') {
+            return $this->exportOrganizationDetailPDF($organization);
+        }
+        
+        return back()->with('error', 'Export format not supported.');
+    }
+
+    private function exportOrganizationDetailCSV($organization)
+    {
+        $filename = 'organization_detail_' . str_replace(' ', '_', strtolower($organization->name)) . '_' . date('Y-m-d') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename={$filename}",
+        ];
+
+        $callback = function() use ($organization) {
+            $file = fopen('php://output', 'w');
+            
+            fputcsv($file, ['Organization Detailed Report: ' . $organization->name]);
+            fputcsv($file, ['Generated on: ' . now()->format('F d, Y H:i:s')]);
+            fputcsv($file, []);
+            
+            fputcsv($file, ['Organization Profile']);
+            fputcsv($file, ['Name', $organization->name]);
+            fputcsv($file, ['Status', ucfirst($organization->status)]);
+            fputcsv($file, ['Category', ucfirst($organization->category ?? 'N/A')]);
+            fputcsv($file, ['Contact Email', $organization->contact_email ?? 'N/A']);
+            fputcsv($file, ['Contact Phone', $organization->contact_phone ?? 'N/A']);
+            fputcsv($file, []);
+            
+            fputcsv($file, ['Event Breakdown']);
+            fputcsv($file, ['Event Title', 'Date', 'Registered Alumni', 'Actual Attendance', 'Donations Received', 'Status']);
+            
+            $events = Event::where('organization_id', $organization->id)
+                ->withCount([
+                    'participants',
+                    'participants as attended_count' => function($q) {
+                        $q->where('status', 'attended');
+                    }
+                ])
+                ->with(['sponsorships' => function($q) {
+                    $q->where('status', 'confirmed');
+                }])
+                ->latest('event_date')
+                ->get();
+            
+            foreach ($events as $event) {
+                fputcsv($file, [
+                    $event->title,
+                    \Carbon\Carbon::parse($event->event_date)->format('M d, Y'),
+                    $event->participants_count,
+                    $event->attended_count,
+                    number_format($event->sponsorships->sum('amount'), 2),
+                    ucfirst($event->status),
+                ]);
+            }
+            fputcsv($file, []);
+            
+            fputcsv($file, ['Sponsorship Details']);
+            fputcsv($file, ['Sponsor Name', 'Event', 'Type', 'Amount', 'Date']);
+            
+            $sponsorships = EventSponsorship::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })
+            ->where('status', 'confirmed')
+            ->with('event')
+            ->latest('donated_at')
+            ->get();
+            
+            foreach ($sponsorships as $sponsorship) {
+                fputcsv($file, [
+                    $sponsorship->sponsor_name ?: 'Anonymous',
+                    $sponsorship->event->title ?? 'N/A',
+                    $sponsorship->type === 'qr_code' ? 'QR Code' : 'Cash',
+                    number_format($sponsorship->amount, 2),
+                    $sponsorship->donated_at ? $sponsorship->donated_at->format('M d, Y') : $sponsorship->created_at->format('M d, Y'),
+                ]);
+            }
+            
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    private function exportOrganizationDetailPDF($organization)
+    {
+        return back()->with('info', 'PDF export functionality requires additional setup. Please use CSV export for now.');
+    }
 }

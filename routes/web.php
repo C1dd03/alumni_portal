@@ -69,6 +69,12 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
     Route::post('/reports/export', [AdminController::class, 'exportReport'])->name('reports.export');
     
+    // Organization Performance Reports
+    Route::get('/organization-reports', [AdminController::class, 'organizationReports'])->name('organization_reports');
+    Route::post('/organization-reports/export', [AdminController::class, 'exportOrganizationReports'])->name('organization_reports.export');
+    Route::get('/organization-reports/{id}', [AdminController::class, 'organizationReportDetail'])->name('organization_reports.detail');
+    Route::post('/organization-reports/{id}/export', [AdminController::class, 'exportOrganizationDetailReport'])->name('organization_reports.detail.export');
+    
     // Analytics
     Route::get('/analytics', [AdminController::class, 'analytics'])->name('analytics');
     Route::post('/analytics/export', [AdminController::class, 'exportAnalytics'])->name('analytics.export');
