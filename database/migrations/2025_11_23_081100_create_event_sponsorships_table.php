@@ -20,9 +20,13 @@ return new class extends Migration
             $table->string('sponsor_phone')->nullable();
             $table->decimal('amount', 10, 2);
             $table->enum('type', ['cash', 'qr_code', 'in_kind', 'other'])->default('cash');
-            $table->enum('status', ['pending', 'confirmed', 'cancelled'])->default('pending');
+            $table->enum('status', ['pending', 'confirmed', 'cancelled', 'rejected'])->default('pending');
             $table->text('notes')->nullable();
             $table->string('reference_number')->nullable();
+            $table->string('proof_of_payment')->nullable();
+            $table->text('review_notes')->nullable();
+            $table->foreignId('reviewed_by')->nullable()->constrained('users')->onDelete('set null');
+            $table->timestamp('reviewed_at')->nullable();
             $table->timestamp('donated_at')->nullable();
             $table->timestamps();
         });

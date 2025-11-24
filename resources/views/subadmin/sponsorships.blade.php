@@ -111,32 +111,19 @@
                                 <td>{{ $sponsorship->donated_at?->format('M d, Y') ?? 'N/A' }}</td>
                                 <td>
                                     @if($sponsorship->status === 'confirmed')
-                                        <span class="badge bg-success">Confirmed</span>
+                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Confirmed</span>
                                     @elseif($sponsorship->status === 'pending')
-                                        <span class="badge bg-warning">Pending</span>
+                                        <span class="badge bg-warning"><i class="bi bi-clock"></i> Pending</span>
+                                    @elseif($sponsorship->status === 'rejected')
+                                        <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Rejected</span>
                                     @else
-                                        <span class="badge bg-danger">{{ ucfirst($sponsorship->status) }}</span>
+                                        <span class="badge bg-secondary">{{ ucfirst($sponsorship->status) }}</span>
                                     @endif
                                 </td>
                                 <td>
-                                    @if($sponsorship->status === 'pending')
-                                        <form action="{{ route('subadmin.sponsorships.confirm', $sponsorship->id) }}" method="POST" class="d-inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-success" title="Confirm">
-                                                <i class="bi bi-check-circle"></i>
-                                            </button>
-                                        </form>
-                                        <form action="{{ route('subadmin.sponsorships.cancel', $sponsorship->id) }}" method="POST" class="d-inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-danger" title="Cancel" onclick="return confirm('Cancel this sponsorship?')">
-                                                <i class="bi bi-x-circle"></i>
-                                            </button>
-                                        </form>
-                                    @else
-                                        <button class="btn btn-sm btn-outline-secondary" disabled>
-                                            <i class="bi bi-eye"></i> View
-                                        </button>
-                                    @endif
+                                    <a href="{{ route('subadmin.events.sponsorships', $sponsorship->event_id) }}" class="btn btn-sm btn-primary" title="View Details">
+                                        <i class="bi bi-eye"></i> Details
+                                    </a>
                                 </td>
                             </tr>
                         @empty

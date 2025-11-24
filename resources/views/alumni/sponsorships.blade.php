@@ -342,16 +342,28 @@
                             </span>
                             <span class="donation-status status-{{ strtolower($donation->status) }}">
                                 @if($donation->status === 'pending')
-                                    <i class="bi bi-clock-history"></i> Pending
+                                    <i class="bi bi-clock-history"></i> Pending Review
                                 @elseif($donation->status === 'confirmed')
-                                    <i class="bi bi-check-circle"></i> Confirmed
-                                @elseif($donation->status === 'received')
-                                    <i class="bi bi-check-circle-fill"></i> Received
+                                    <i class="bi bi-check-circle"></i> Approved
+                                @elseif($donation->status === 'rejected')
+                                    <i class="bi bi-x-circle"></i> Rejected
+                                @elseif($donation->status === 'cancelled')
+                                    <i class="bi bi-dash-circle"></i> Cancelled
                                 @else
                                     {{ ucfirst($donation->status) }}
                                 @endif
                             </span>
                         </div>
+                        @if($donation->status === 'rejected' && $donation->review_notes)
+                            <div class="alert alert-danger mt-2 mb-0">
+                                <strong>Rejection Reason:</strong> {{ $donation->review_notes }}
+                            </div>
+                        @endif
+                        @if($donation->status === 'confirmed' && $donation->reviewed_at)
+                            <div class="alert alert-success mt-2 mb-0">
+                                <i class="bi bi-check-circle"></i> Approved on {{ $donation->reviewed_at->format('M d, Y') }}
+                            </div>
+                        @endif
                     </div>
                 </div>
             @empty

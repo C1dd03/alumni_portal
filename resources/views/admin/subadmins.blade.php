@@ -27,6 +27,10 @@
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
+    <a href="{{ route('admin.sponsorships') }}" class="nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Sponsorships</span>
+    </a>
     <a href="{{ route('admin.reports') }}" class="nav-item">
         <i class="bi bi-file-earmark-text"></i>
         <span>System Reports</span>

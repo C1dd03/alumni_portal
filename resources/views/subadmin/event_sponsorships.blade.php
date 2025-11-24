@@ -97,7 +97,7 @@
                             <th>Contact</th>
                             <th>Amount</th>
                             <th>Type</th>
-                            <th>Reference</th>
+                            <th>Proof</th>
                             <th>Date</th>
                             <th>Status</th>
                             <th>Actions</th>
@@ -137,10 +137,12 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($sponsorship->reference_number)
-                                        <code>{{ $sponsorship->reference_number }}</code>
+                                    @if($sponsorship->proof_of_payment)
+                                        <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#proofModal{{ $sponsorship->id }}">
+                                            <i class="bi bi-image"></i> View
+                                        </button>
                                     @else
-                                        <span class="text-muted">-</span>
+                                        <span class="text-muted">No proof</span>
                                     @endif
                                 </td>
                                 <td>{{ $sponsorship->donated_at?->format('M d, Y g:i A') ?? 'N/A' }}</td>
@@ -149,26 +151,32 @@
                                         <span class="badge bg-success"><i class="bi bi-check-circle"></i> Confirmed</span>
                                     @elseif($sponsorship->status === 'pending')
                                         <span class="badge bg-warning"><i class="bi bi-clock"></i> Pending</span>
+                                    @elseif($sponsorship->status === 'rejected')
+                                        <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Rejected</span>
                                     @else
-                                        <span class="badge bg-danger">{{ ucfirst($sponsorship->status) }}</span>
+                                        <span class="badge bg-secondary">{{ ucfirst($sponsorship->status) }}</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($sponsorship->status === 'pending')
                                         <div class="btn-group btn-group-sm">
-                                            <form action="{{ route('subadmin.sponsorships.confirm', $sponsorship->id) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                <button type="submit" class="btn btn-success" title="Confirm">
-                                                    <i class="bi bi-check-lg"></i>
-                                                </button>
-                                            </form>
-                                            <form action="{{ route('subadmin.sponsorships.cancel', $sponsorship->id) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                <button type="submit" class="btn btn-danger" title="Cancel" onclick="return confirm('Cancel this sponsorship?')">
-                                                    <i class="bi bi-x-lg"></i>
-                                                </button>
-                                            </form>
+                                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#approveModal{{ $sponsorship->id }}" title="Approve">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                            <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $sponsorship->id }}" title="Reject">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
                                         </div>
+                                    @elseif($sponsorship->status === 'confirmed')
+                                        @if($sponsorship->reviewer)
+                                            <small class="text-muted">By: {{ $sponsorship->reviewer->full_name }}</small>
+                                        @endif
+                                    @elseif($sponsorship->status === 'rejected')
+                                        @if($sponsorship->review_notes)
+                                            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#reviewNotesModal{{ $sponsorship->id }}">
+                                                <i class="bi bi-eye"></i> View Reason
+                                            </button>
+                                        @endif
                                     @else
                                         <span class="text-muted">-</span>
                                     @endif
@@ -185,15 +193,126 @@
                     </tbody>
                 </table>
             </div>
-
-            @if($sponsorship->notes ?? false)
-                <div class="mt-3">
-                    <h6>Notes:</h6>
-                    <p class="text-muted">{{ $sponsorship->notes }}</p>
-                </div>
-            @endif
         </div>
     </div>
+
+    <!-- Modals for each sponsorship -->
+    @foreach($event->sponsorships as $sponsorship)
+        <!-- Proof of Payment Modal -->
+        @if($sponsorship->proof_of_payment)
+            <div class="modal fade" id="proofModal{{ $sponsorship->id }}" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Proof of Payment - {{ $sponsorship->sponsor_name }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body text-center">
+                            <img src="{{ asset('storage/' . $sponsorship->proof_of_payment) }}" alt="Proof of Payment" class="img-fluid" style="max-height: 70vh;">
+                            <div class="mt-3">
+                                <p><strong>Amount:</strong> ₱{{ number_format($sponsorship->amount, 2) }}</p>
+                                @if($sponsorship->notes)
+                                    <p><strong>Message:</strong> {{ $sponsorship->notes }}</p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        <!-- Approve Modal -->
+        @if($sponsorship->status === 'pending')
+            <div class="modal fade" id="approveModal{{ $sponsorship->id }}" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title"><i class="bi bi-check-circle"></i> Approve Sponsorship</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form action="{{ route('subadmin.sponsorships.confirm', $sponsorship->id) }}" method="POST">
+                            @csrf
+                            <div class="modal-body">
+                                <p>Are you sure you want to approve this sponsorship?</p>
+                                <div class="alert alert-info">
+                                    <strong>Sponsor:</strong> {{ $sponsorship->sponsor_name }}<br>
+                                    <strong>Amount:</strong> ₱{{ number_format($sponsorship->amount, 2) }}<br>
+                                    <strong>Type:</strong> {{ ucfirst($sponsorship->type) }}
+                                </div>
+                                <div class="mb-3">
+                                    <label for="review_notes{{ $sponsorship->id }}" class="form-label">Review Notes (Optional)</label>
+                                    <textarea class="form-control" id="review_notes{{ $sponsorship->id }}" name="review_notes" rows="2" placeholder="Add any notes about this approval..."></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-lg"></i> Approve Sponsorship
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reject Modal -->
+            <div class="modal fade" id="rejectModal{{ $sponsorship->id }}" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title"><i class="bi bi-x-circle"></i> Reject Sponsorship</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form action="{{ route('subadmin.sponsorships.reject', $sponsorship->id) }}" method="POST">
+                            @csrf
+                            <div class="modal-body">
+                                <p>Please provide a reason for rejecting this sponsorship:</p>
+                                <div class="alert alert-warning">
+                                    <strong>Sponsor:</strong> {{ $sponsorship->sponsor_name }}<br>
+                                    <strong>Amount:</strong> ₱{{ number_format($sponsorship->amount, 2) }}<br>
+                                    <strong>Type:</strong> {{ ucfirst($sponsorship->type) }}
+                                </div>
+                                <div class="mb-3">
+                                    <label for="reject_notes{{ $sponsorship->id }}" class="form-label">Reason for Rejection <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="reject_notes{{ $sponsorship->id }}" name="review_notes" rows="3" placeholder="e.g., Invalid proof of payment, unclear image, etc." required></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-x-lg"></i> Reject Sponsorship
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        <!-- Review Notes Modal (for rejected sponsorships) -->
+        @if($sponsorship->status === 'rejected' && $sponsorship->review_notes)
+            <div class="modal fade" id="reviewNotesModal{{ $sponsorship->id }}" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Rejection Reason</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p><strong>Sponsor:</strong> {{ $sponsorship->sponsor_name }}</p>
+                            <p><strong>Amount:</strong> ₱{{ number_format($sponsorship->amount, 2) }}</p>
+                            <hr>
+                            <p><strong>Reason:</strong></p>
+                            <p>{{ $sponsorship->review_notes }}</p>
+                            @if($sponsorship->reviewer)
+                                <p class="text-muted"><small>Reviewed by: {{ $sponsorship->reviewer->full_name }} on {{ $sponsorship->reviewed_at->format('M d, Y g:i A') }}</small></p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+    @endforeach
 
     <!-- Export Options -->
     <div class="card mt-4">

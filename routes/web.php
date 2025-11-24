@@ -69,6 +69,10 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
     Route::post('/reports/export', [AdminController::class, 'exportReport'])->name('reports.export');
     
+    // Sponsorships
+    Route::get('/sponsorships', [AdminController::class, 'sponsorships'])->name('sponsorships');
+    Route::get('/sponsorships/{id}', [AdminController::class, 'viewSponsorship'])->name('sponsorships.view');
+    
     // Organization Performance Reports
     Route::get('/organization-reports', [AdminController::class, 'organizationReports'])->name('organization_reports');
     Route::post('/organization-reports/export', [AdminController::class, 'exportOrganizationReports'])->name('organization_reports.export');
@@ -137,6 +141,7 @@ Route::middleware(['role:sub_admin'])->prefix('subadmin')->name('subadmin.')->gr
     Route::get('/sponsorships', [SubAdminController::class, 'sponsorships'])->name('sponsorships');
     Route::get('/events/{id}/sponsorships', [SubAdminController::class, 'viewEventSponsorships'])->name('events.sponsorships');
     Route::post('/sponsorships/{id}/confirm', [SubAdminController::class, 'confirmSponsorship'])->name('sponsorships.confirm');
+    Route::post('/sponsorships/{id}/reject', [SubAdminController::class, 'rejectSponsorship'])->name('sponsorships.reject');
     Route::post('/sponsorships/{id}/cancel', [SubAdminController::class, 'cancelSponsorship'])->name('sponsorships.cancel');
     
     // Change Password

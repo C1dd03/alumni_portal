@@ -7,6 +7,7 @@ use App\Models\Announcement;
 use App\Models\EventParticipant;
 use App\Models\ActivityLog;
 use App\Models\Organization;
+use App\Models\EventSponsorship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -213,9 +214,11 @@ class AlumniController extends Controller
 
         $events = $query->latest()->get();
 
-        // Get user's donations (assuming we'll create this model)
-        // For now, return empty collection
-        $donations = collect([]);
+        // Get user's donations
+        $donations = EventSponsorship::where('user_id', Auth::id())
+            ->with(['event', 'event.organization'])
+            ->latest()
+            ->get();
 
         $organizations = Organization::orderBy('name')->get();
 
@@ -239,21 +242,38 @@ class AlumniController extends Controller
         }
 
         // Handle proof of payment upload
+        $proofPath = null;
         if ($request->hasFile('proof_of_payment')) {
-            $path = $request->file('proof_of_payment')->store('sponsorship_proofs', 'public');
-            $validated['proof_of_payment'] = $path;
+            $proofPath = $request->file('proof_of_payment')->store('sponsorship_proofs', 'public');
         }
 
-        // For now, we'll log this as an activity
-        // In production, you would create a Sponsorship model and save to database
+        // Determine sponsorship type based on proof of payment
+        $type = $proofPath ? 'qr_code' : 'cash';
+
+        // Create sponsorship record
+        $sponsorship = EventSponsorship::create([
+            'event_id' => $event->id,
+            'user_id' => $user->id,
+            'sponsor_name' => $user->full_name,
+            'sponsor_email' => $user->email,
+            'sponsor_phone' => $user->contact_number,
+            'amount' => $validated['amount'],
+            'type' => $type,
+            'status' => 'pending',
+            'notes' => $validated['message'] ?? null,
+            'proof_of_payment' => $proofPath,
+            'donated_at' => now(),
+        ]);
+
+        // Log activity
         ActivityLog::log(
             'event_sponsorship', 
             "Sponsored event '{$event->title}' with amount: ₱" . number_format($validated['amount'], 2),
-            'Event',
-            $event->id
+            'EventSponsorship',
+            $sponsorship->id
         );
 
-        return back()->with('success', 'Thank you for your sponsorship! Your donation has been submitted for confirmation.');
+        return back()->with('success', 'Thank you for your sponsorship! Your donation has been submitted and is pending review by the organization.');
     }
 
     // Helper: Calculate profile completion

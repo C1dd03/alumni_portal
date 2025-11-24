@@ -1153,7 +1153,7 @@ class SubAdminController extends Controller
         return view('subadmin.event_sponsorships', compact('event', 'stats', 'organization'));
     }
 
-    public function confirmSponsorship($id)
+    public function confirmSponsorship(Request $request, $id)
     {
         $organization = Auth::user()->organization;
         
@@ -1161,11 +1161,40 @@ class SubAdminController extends Controller
             $q->where('organization_id', $organization->id);
         })->findOrFail($id);
 
-        $sponsorship->update(['status' => 'confirmed']);
+        $sponsorship->update([
+            'status' => 'confirmed',
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+            'review_notes' => $request->input('review_notes'),
+        ]);
         
-        ActivityLog::log('confirm_sponsorship', "Confirmed sponsorship of {$sponsorship->amount} for event: {$sponsorship->event->title}", 'EventSponsorship', $sponsorship->id);
+        ActivityLog::log('confirm_sponsorship', "Confirmed sponsorship of ₱{$sponsorship->amount} for event: {$sponsorship->event->title}", 'EventSponsorship', $sponsorship->id);
         
-        return back()->with('success', 'Sponsorship confirmed successfully.');
+        return back()->with('success', 'Sponsorship approved successfully.');
+    }
+
+    public function rejectSponsorship(Request $request, $id)
+    {
+        $request->validate([
+            'review_notes' => 'required|string|max:500',
+        ]);
+
+        $organization = Auth::user()->organization;
+        
+        $sponsorship = EventSponsorship::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })->findOrFail($id);
+
+        $sponsorship->update([
+            'status' => 'rejected',
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+            'review_notes' => $request->input('review_notes'),
+        ]);
+        
+        ActivityLog::log('reject_sponsorship', "Rejected sponsorship for event: {$sponsorship->event->title}. Reason: {$request->input('review_notes')}", 'EventSponsorship', $sponsorship->id);
+        
+        return back()->with('success', 'Sponsorship rejected.');
     }
 
     public function cancelSponsorship($id)

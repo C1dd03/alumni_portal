@@ -1541,4 +1541,57 @@ class AdminController extends Controller
     {
         return back()->with('info', 'PDF export functionality requires additional setup. Please use CSV export for now.');
     }
+
+    // Sponsorship Management
+    public function sponsorships(Request $request)
+    {
+        $query = EventSponsorship::with(['event', 'event.organization', 'user', 'reviewer']);
+
+        // Filter by status
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Filter by type
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        // Filter by organization
+        if ($request->filled('organization_id')) {
+            $query->whereHas('event', function($q) use ($request) {
+                $q->where('organization_id', $request->organization_id);
+            });
+        }
+
+        // Filter by date range
+        if ($request->filled('start_date')) {
+            $query->whereDate('donated_at', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('donated_at', '<=', $request->end_date);
+        }
+
+        $sponsorships = $query->latest()->paginate(20);
+
+        $stats = [
+            'total_amount' => EventSponsorship::where('status', 'confirmed')->sum('amount'),
+            'pending_amount' => EventSponsorship::where('status', 'pending')->sum('amount'),
+            'total_count' => EventSponsorship::where('status', 'confirmed')->count(),
+            'pending_count' => EventSponsorship::where('status', 'pending')->count(),
+            'rejected_count' => EventSponsorship::where('status', 'rejected')->count(),
+            'qr_amount' => EventSponsorship::where('status', 'confirmed')->where('type', 'qr_code')->sum('amount'),
+            'cash_amount' => EventSponsorship::where('status', 'confirmed')->where('type', 'cash')->sum('amount'),
+        ];
+
+        $organizations = Organization::orderBy('name')->get();
+
+        return view('admin.sponsorships', compact('sponsorships', 'stats', 'organizations'));
+    }
+
+    public function viewSponsorship($id)
+    {
+        $sponsorship = EventSponsorship::with(['event', 'event.organization', 'user', 'reviewer'])->findOrFail($id);
+        return view('admin.sponsorship_detail', compact('sponsorship'));
+    }
 }

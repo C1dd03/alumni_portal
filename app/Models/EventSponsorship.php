@@ -17,12 +17,17 @@ class EventSponsorship extends Model
         'status',
         'notes',
         'reference_number',
+        'proof_of_payment',
+        'review_notes',
+        'reviewed_by',
+        'reviewed_at',
         'donated_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
         'donated_at' => 'datetime',
+        'reviewed_at' => 'datetime',
     ];
 
     // Relationships
@@ -36,6 +41,11 @@ class EventSponsorship extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
     // Helper methods
     public function isQRDonation()
     {
@@ -45,5 +55,20 @@ class EventSponsorship extends Model
     public function isConfirmed()
     {
         return $this->status === 'confirmed';
+    }
+
+    public function isPending()
+    {
+        return $this->status === 'pending';
+    }
+
+    public function isRejected()
+    {
+        return $this->status === 'rejected';
+    }
+
+    public function hasProofOfPayment()
+    {
+        return !empty($this->proof_of_payment);
     }
 }
