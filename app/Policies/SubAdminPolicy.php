@@ -22,9 +22,15 @@ class SubAdminPolicy
      */
     public function viewMembers(User $user, User $member): bool
     {
-        return $user->isSubAdmin() && 
-               $user->organization_id === $member->organization_id &&
-               $member->isAlumni();
+        if (!($user->isSubAdmin() && $member->isAlumni())) {
+            return false;
+        }
+
+        return $member->eventParticipations()
+            ->whereHas('event', function($q) use ($user) {
+                $q->where('organization_id', $user->organization_id);
+            })
+            ->exists();
     }
 
     /**

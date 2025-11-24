@@ -20,11 +20,32 @@ class SubAdminController extends Controller
     {
         $organization = Auth::user()->organization;
         
+        $participantUserIds = EventParticipant::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })
+            ->distinct('user_id')
+            ->pluck('user_id');
+
+        $totalParticipants = $participantUserIds->count();
+
+        $recentWindowStart = now()->subDays(30);
+        $recentParticipants = EventParticipant::whereIn('user_id', $participantUserIds)
+            ->whereHas('event', function($q) use ($organization, $recentWindowStart) {
+                $q->where('organization_id', $organization->id)
+                  ->where('event_date', '>=', $recentWindowStart);
+            })
+            ->distinct('user_id')
+            ->count('user_id');
+
+        $engagementRate = $totalParticipants > 0
+            ? round(($recentParticipants / $totalParticipants) * 100, 2)
+            : 0;
+
         $stats = [
-            'total_members' => $organization->members()->count(),
+            'total_members' => $totalParticipants,
             'upcoming_events' => $organization->events()->where('event_date', '>', now())->count(),
             'pending_proposals' => $organization->events()->where('status', 'pending')->count(),
-            'engagement_rate' => 78.5, // Calculate based on member participation
+            'engagement_rate' => $engagementRate, // Calculate based on member participation
         ];
 
         $recentActivities = ActivityLog::where('user_id', Auth::id())
@@ -85,8 +106,15 @@ class SubAdminController extends Controller
     {
         $organization = Auth::user()->organization;
         
-        // Build query with filters
-        $query = $organization->members()->where('role', 'alumni');
+        $participantUserIds = EventParticipant::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })
+            ->distinct('user_id')
+            ->pluck('user_id');
+
+        // Build query with filters based on alumni who participated in organization events
+        $query = User::where('role', 'alumni')
+            ->whereIn('id', $participantUserIds);
         
         // Search filter
         if ($request->filled('search')) {
@@ -125,16 +153,26 @@ class SubAdminController extends Controller
         
         $members = $query->paginate(20)->withQueryString();
         
-        // Get filter options
-        $courses = $organization->members()->where('role', 'alumni')
-            ->distinct()->pluck('course')->filter();
-        $batchYears = $organization->members()->where('role', 'alumni')
-            ->distinct()->pluck('batch_year')->filter()->sort()->values();
+        // Get filter options and stats based on participating alumni
+        $baseAlumniQuery = User::where('role', 'alumni')
+            ->whereIn('id', $participantUserIds);
+
+        $courses = (clone $baseAlumniQuery)
+            ->distinct()
+            ->pluck('course')
+            ->filter();
+
+        $batchYears = (clone $baseAlumniQuery)
+            ->distinct()
+            ->pluck('batch_year')
+            ->filter()
+            ->sort()
+            ->values();
         
         $stats = [
-            'total' => $organization->members()->where('role', 'alumni')->count(),
-            'active' => $organization->members()->where('role', 'alumni')->where('status', 'active')->count(),
-            'inactive' => $organization->members()->where('role', 'alumni')->where('status', '!=', 'active')->count(),
+            'total' => (clone $baseAlumniQuery)->count(),
+            'active' => (clone $baseAlumniQuery)->where('status', 'active')->count(),
+            'inactive' => (clone $baseAlumniQuery)->where('status', '!=', 'active')->count(),
         ];
 
         return view('subadmin.members', compact('members', 'organization', 'courses', 'batchYears', 'stats'));
@@ -452,25 +490,43 @@ class SubAdminController extends Controller
         
         switch ($targetAudience) {
             case 'all_members':
-                // All organization members
-                $recipients = $organization->members()->where('role', 'alumni')->where('status', 'active')->get();
+                // All active alumni who have participated in organization events
+                $recipients = User::where('role', 'alumni')
+                    ->where('status', 'active')
+                    ->whereHas('eventParticipations', function($q) use ($organization) {
+                        $q->whereHas('event', function($eq) use ($organization) {
+                            $eq->where('organization_id', $organization->id);
+                        });
+                    })
+                    ->distinct()
+                    ->get();
                 break;
                 
             case 'event_participants':
-                // Alumni who have participated in organization events
-                $recipients = User::whereHas('eventParticipations', function($q) use ($organization) {
-                    $q->whereHas('event', function($eq) use ($organization) {
-                        $eq->where('organization_id', $organization->id);
-                    });
-                })->where('status', 'active')->distinct()->get();
+                // Alumni who have attended organization events
+                $recipients = User::where('role', 'alumni')
+                    ->where('status', 'active')
+                    ->whereHas('eventParticipations', function($q) use ($organization) {
+                        $q->where('status', 'attended')
+                          ->whereHas('event', function($eq) use ($organization) {
+                              $eq->where('organization_id', $organization->id);
+                          });
+                    })
+                    ->distinct()
+                    ->get();
                 break;
                 
             case 'registered_only':
-                // Only registered/active members
-                $recipients = $organization->members()
-                    ->where('role', 'alumni')
+                // Only active/verified alumni who have participated in organization events
+                $recipients = User::where('role', 'alumni')
                     ->where('status', 'active')
                     ->whereNotNull('email_verified_at')
+                    ->whereHas('eventParticipations', function($q) use ($organization) {
+                        $q->whereHas('event', function($eq) use ($organization) {
+                            $eq->where('organization_id', $organization->id);
+                        });
+                    })
+                    ->distinct()
                     ->get();
                 break;
         }
@@ -623,14 +679,14 @@ class SubAdminController extends Controller
             ->with('participants')
             ->get();
         
-        // Overall participation rate
-        $totalMembers = $organization->members()->where('role', 'alumni')->count();
+        // Overall participation rate (based on all active alumni in the system)
+        $totalAlumni = User::where('role', 'alumni')->where('status', 'active')->count();
         $activeParticipants = EventParticipant::whereHas('event', function($q) use ($organization, $startDate, $endDate) {
             $q->where('organization_id', $organization->id)
               ->whereBetween('event_date', [$startDate, $endDate]);
         })->distinct('user_id')->count('user_id');
         
-        $participationRate = $totalMembers > 0 ? round(($activeParticipants / $totalMembers) * 100, 2) : 0;
+        $participationRate = $totalAlumni > 0 ? round(($activeParticipants / $totalAlumni) * 100, 2) : 0;
         
         // Event comparison data
         $eventComparison = [];
@@ -665,17 +721,27 @@ class SubAdminController extends Controller
             ];
         }
         
-        // Batch-level participation
+        // Batch-level participation (based on all alumni in each batch)
         $batchParticipation = [];
-        $batches = $organization->members()->where('role', 'alumni')
-            ->distinct()->pluck('batch_year')->filter()->sort()->values();
+        $batches = User::where('role', 'alumni')
+            ->distinct()
+            ->pluck('batch_year')
+            ->filter()
+            ->sort()
+            ->values();
         
         foreach ($batches as $batch) {
-            $batchMembers = $organization->members()->where('batch_year', $batch)->pluck('id');
+            $batchMembers = User::where('role', 'alumni')
+                ->where('batch_year', $batch)
+                ->pluck('id');
+
             $batchParticipants = EventParticipant::whereHas('event', function($q) use ($organization, $startDate, $endDate) {
-                $q->where('organization_id', $organization->id)
-                  ->whereBetween('event_date', [$startDate, $endDate]);
-            })->whereIn('user_id', $batchMembers)->distinct('user_id')->count('user_id');
+                    $q->where('organization_id', $organization->id)
+                      ->whereBetween('event_date', [$startDate, $endDate]);
+                })
+                ->whereIn('user_id', $batchMembers)
+                ->distinct('user_id')
+                ->count('user_id');
             
             $batchParticipation[] = [
                 'batch' => $batch,
@@ -694,7 +760,7 @@ class SubAdminController extends Controller
         );
         
         $summary = [
-            'total_members' => $totalMembers,
+            'total_members' => $totalAlumni,
             'active_participants' => $activeParticipants,
             'participation_rate' => $participationRate,
             'total_events' => $events->count(),
@@ -872,7 +938,17 @@ class SubAdminController extends Controller
             
             if ($type === 'members') {
                 fputcsv($file, ['Name', 'Email', 'Course', 'Batch Year', 'Status']);
-                $members = $organization->members()->get();
+
+                $participantUserIds = EventParticipant::whereHas('event', function($q) use ($organization) {
+                        $q->where('organization_id', $organization->id);
+                    })
+                    ->distinct('user_id')
+                    ->pluck('user_id');
+
+                $members = User::where('role', 'alumni')
+                    ->whereIn('id', $participantUserIds)
+                    ->get();
+
                 foreach ($members as $member) {
                     fputcsv($file, [
                         $member->name,
@@ -944,7 +1020,16 @@ class SubAdminController extends Controller
         $filename = str_replace(' ', '_', $organization->name) . "_{$type}_report_" . date('Y-m-d') . '.pdf';
         
         if ($type === 'members') {
-            $members = $organization->members()->where('role', 'alumni')->get();
+            $participantUserIds = EventParticipant::whereHas('event', function($q) use ($organization) {
+                    $q->where('organization_id', $organization->id);
+                })
+                ->distinct('user_id')
+                ->pluck('user_id');
+
+            $members = User::where('role', 'alumni')
+                ->whereIn('id', $participantUserIds)
+                ->get();
+
             $html = view('subadmin.reports.members_pdf', compact('members', 'organization'))->render();
         } elseif ($type === 'events') {
             $events = $organization->events()->withCount('participants')->get();

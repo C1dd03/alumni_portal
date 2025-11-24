@@ -1,6 +1,6 @@
 @extends('layouts.dashboard', ['sidebarIcon' => 'bi-building', 'sidebarTitle' => 'ORGANIZATION ADMIN'])
 
-@section('title', 'Member Management')
+@section('title', 'Alumni Engagement')
 
 @section('sidebar')
     @include('subadmin.partials.sidebar')
@@ -9,8 +9,8 @@
 @section('content')
     <div class="dashboard-header">
         <div>
-            <h1>Member Management</h1>
-            <p class="text-muted mb-0">View, track, and assist alumni members affiliated with your organization</p>
+            <h1>Alumni Engagement</h1>
+            <p class="text-muted mb-0">View and track alumni who have participated in your organization's events</p>
         </div>
     </div>
 
@@ -18,14 +18,14 @@
         <div class="col-md-3">
             <div class="stats-card">
                 <h3>{{ $members->total() }}</h3>
-                <p class="text-muted mb-0">Total Members</p>
-                <small class="text-muted">In organization</small>
+                <p class="text-muted mb-0">Total Alumni</p>
+                <small class="text-muted">Engaged via events</small>
             </div>
         </div>
         <div class="col-md-3">
             <div class="stats-card">
                 <h3>{{ $members->where('status', 'active')->count() }}</h3>
-                <p class="text-muted mb-0">Active Members</p>
+                <p class="text-muted mb-0">Active Alumni</p>
                 <small class="text-muted">Currently active</small>
             </div>
         </div>

@@ -32,63 +32,84 @@
                     </div>
                 </div>
             </div>
-            <div class="card-body">
-                @if($event->participants->count() > 0)
-                    <div class="table-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Participant Name</th>
-                                    <th>Email</th>
-                                    <th>Registered At</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($event->participants as $participant)
-                                    <tr>
-                                        <td>
-                                            <strong>{{ $participant->user->full_name }}</strong>
-                                        </td>
-                                        <td>{{ $participant->user->email }}</td>
-                                        <td>{{ $participant->registered_at ? \Carbon\Carbon::parse($participant->registered_at)->format('M d, Y h:i A') : '-' }}</td>
-                                        <td>
-                                            @if($participant->status === 'attended')
-                                                <span class="status-badge active">
-                                                    <i class="bi bi-check-circle"></i> Attended
-                                                </span>
-                                            @elseif($participant->status === 'registered')
-                                                <span class="status-badge pending">Registered</span>
-                                            @elseif($participant->status === 'absent')
-                                                <span class="status-badge inactive">Absent</span>
-                                            @else
-                                                <span class="status-badge">{{ ucfirst($participant->status) }}</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if($participant->status !== 'attended')
-                                                <form action="{{ route('subadmin.attendance.mark', [$event->id, $participant->id]) }}" method="POST" style="display: inline;">
-                                                    @csrf
-                                                    <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Mark this participant as attended?')">
-                                                        <i class="bi bi-check2-circle"></i> Mark Attended
-                                                    </button>
-                                                </form>
-                                            @else
-                                                <small class="text-muted">
-                                                    Marked at {{ $participant->attended_at ? \Carbon\Carbon::parse($participant->attended_at)->format('M d, h:i A') : '-' }}
-                                                </small>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <p class="text-muted text-center">No participants registered for this event yet.</p>
-                @endif
-            </div>
+<div class="card-body">
+
+    @if($event->participants->count() > 0)
+
+        <div class="table-responsive" style="max-height: 70vh;">
+            <table class="table table-bordered table-hover align-middle">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th style="white-space: nowrap;">Participant Name</th>
+                        <th style="white-space: nowrap;">Email</th>
+                        <th style="white-space: nowrap;">Registered At</th>
+                        <th style="white-space: nowrap;">Status</th>
+                        <th style="white-space: nowrap;">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach($event->participants as $participant)
+                        <tr>
+                            <td><strong>{{ $participant->user->full_name }}</strong></td>
+                            <td>{{ $participant->user->email }}</td>
+
+                            <td>
+                                {{ $participant->registered_at 
+                                    ? \Carbon\Carbon::parse($participant->registered_at)->format('M d, Y h:i A') 
+                                    : '-' 
+                                }}
+                            </td>
+
+                            <td>
+                                @if($participant->status === 'attended')
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle"></i> Attended
+                                    </span>
+                                @elseif($participant->status === 'registered')
+                                    <span class="badge bg-warning text-dark">Registered</span>
+                                @elseif($participant->status === 'absent')
+                                    <span class="badge bg-danger">Absent</span>
+                                @else
+                                    <span class="badge bg-secondary">{{ ucfirst($participant->status) }}</span>
+                                @endif
+                            </td>
+
+                            <td>
+                                @if($participant->status !== 'attended')
+                                    <form action="{{ route('subadmin.attendance.mark', [$event->id, $participant->id]) }}" 
+                                          method="POST" class="d-inline">
+                                        @csrf
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-success"
+                                                onclick="return confirm('Mark this participant as attended?')">
+                                            <i class="bi bi-check2-circle"></i> Mark Attended
+                                        </button>
+                                    </form>
+                                @else
+                                    <small class="text-muted">
+                                        Marked at 
+                                        {{ $participant->attended_at 
+                                            ? \Carbon\Carbon::parse($participant->attended_at)->format('M d, h:i A') 
+                                            : '-' }}
+                                    </small>
+                                @endif
+                            </td>
+
+                        </tr>
+                    @endforeach
+                </tbody>
+
+            </table>
+        </div>
+
+    @else
+        <p class="text-muted text-center">No participants registered for this event yet.</p>
+    @endif
+
+</div>
+
         </div>
     @empty
         <div class="alert alert-info">

@@ -15,15 +15,15 @@
 
         <div class="role-card">
             <h2>Role Summary</h2>
-            <p>The Sub-Administrator represents a department, school club, or student/alumni organization. They manage members who were affiliated with their group and handle organization-specific events, announcements, and engagement activities.</p>
+            <p>The Sub-Administrator represents a department, school club, or university organization. They manage organization-specific events, announcements, and engagement activities that connect alumni with their organization.</p>
         </div>
 
         <div class="row">
             <div class="col-md-3">
                 <div class="stats-card">
                     <h3>{{ $stats['total_members'] ?? 0 }}</h3>
-                    <p class="text-muted mb-0">Total Active Members</p>
-                    <small class="text-muted">Current Semester</small>
+                    <p class="text-muted mb-0">Total Engaged Alumni</p>
+                    <small class="text-muted">Alumni who joined your events</small>
                 </div>
             </div>
             <div class="col-md-3">

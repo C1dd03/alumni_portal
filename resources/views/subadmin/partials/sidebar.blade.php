@@ -11,7 +11,7 @@
 
 <a href="{{ route('subadmin.members') }}" class="nav-item {{ request()->routeIs('subadmin.members*') ? 'active' : '' }}">
     <i class="bi bi-people"></i>
-    <span>Member Management</span>
+    <span>Alumni Engagement</span>
 </a>
 
 <a href="{{ route('subadmin.events') }}" class="nav-item {{ request()->routeIs('subadmin.events') ? 'active' : '' }}">
