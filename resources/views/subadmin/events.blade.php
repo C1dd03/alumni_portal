@@ -53,7 +53,38 @@
                             <a href="{{ route('subadmin.events.sponsorships', $event->id) }}" class="btn btn-outline-success" title="View Sponsorships">
                                 <i class="bi bi-cash-coin"></i>
                             </a>
+                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#updateOrgQrModal{{ $event->id }}" title="Update GCash QR">
+                                <i class="bi bi-qr-code"></i>
+                            </button>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Update Organization Event QR Modal -->
+            <div class="modal fade" id="updateOrgQrModal{{ $event->id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Update GCash QR Code</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form action="{{ route('subadmin.events.update_qr', $event->id) }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        <i class="bi bi-qr-code"></i> New GCash QR Code
+                                    </label>
+                                    <input type="file" class="form-control" name="gcash_qr_code" accept="image/*" required>
+                                    <small class="text-muted">Upload a new QR code to replace the existing one for this organization event.</small>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Update QR Code</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>

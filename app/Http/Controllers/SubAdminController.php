@@ -214,6 +214,29 @@ class SubAdminController extends Controller
         
         return back()->with('success', 'Event updated successfully.');
     }
+    
+    public function updateOrganizationEventQr(Request $request, $id)
+    {
+        $organization = Auth::user()->organization;
+        $event = Event::where('organization_id', $organization->id)
+            ->where('type', 'organization')
+            ->findOrFail($id);
+
+        $validated = $request->validate([
+            'gcash_qr_code' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        if ($event->gcash_qr_code) {
+            Storage::disk('public')->delete($event->gcash_qr_code);
+        }
+
+        $path = $request->file('gcash_qr_code')->store('gcash_qr_codes', 'public');
+        $event->update(['gcash_qr_code' => $path]);
+
+        ActivityLog::log('update_organization_qr', "Updated GCash QR for organization event: {$event->title}", 'Event', $event->id);
+
+        return back()->with('success', 'GCash QR code updated successfully.');
+    }
 
     public function deleteEvent($id)
     {
@@ -327,6 +350,29 @@ class SubAdminController extends Controller
         ActivityLog::log('edit_university_event', "Updated pending university event proposal: {$event->title}", 'Event', $event->id);
         
         return back()->with('success', 'Event proposal updated successfully.');
+    }
+    
+    public function updateUniversityEventQr(Request $request, $id)
+    {
+        $organization = Auth::user()->organization;
+        $event = Event::where('organization_id', $organization->id)
+            ->where('type', 'university')
+            ->findOrFail($id);
+
+        $validated = $request->validate([
+            'gcash_qr_code' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        if ($event->gcash_qr_code) {
+            Storage::disk('public')->delete($event->gcash_qr_code);
+        }
+
+        $path = $request->file('gcash_qr_code')->store('gcash_qr_codes', 'public');
+        $event->update(['gcash_qr_code' => $path]);
+
+        ActivityLog::log('update_university_qr', "Updated GCash QR for university event: {$event->title}", 'Event', $event->id);
+
+        return back()->with('success', 'GCash QR code updated successfully.');
     }
 
     // Attendance Tracking

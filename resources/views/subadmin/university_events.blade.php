@@ -60,6 +60,11 @@
                             <button class="btn-action btn-view" data-bs-toggle="modal" data-bs-target="#viewProposalModal{{ $proposal->id }}" title="View Details">
                                 <i class="bi bi-eye"></i>
                             </button>
+                            @if($proposal->status === 'approved')
+                                <button class="btn-action btn-edit" data-bs-toggle="modal" data-bs-target="#updateQrModal{{ $proposal->id }}" title="Update GCash QR">
+                                    <i class="bi bi-qr-code"></i>
+                                </button>
+                            @endif
                         </td>
                     </tr>
 
@@ -100,6 +105,34 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Update QR Modal -->
+                    <div class="modal fade" id="updateQrModal{{ $proposal->id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Update GCash QR Code</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form action="{{ route('subadmin.university_events.update_qr', $proposal->id) }}" method="POST" enctype="multipart/form-data">
+                                    @csrf
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="bi bi-qr-code"></i> New GCash QR Code
+                                            </label>
+                                            <input type="file" class="form-control" name="gcash_qr_code" accept="image/*" required>
+                                            <small class="text-muted">Upload a new QR code to replace the existing one for this approved university event.</small>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Update QR Code</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 @empty
                     <tr>
                         <td colspan="6" class="text-center text-muted">No university event proposals submitted yet</td>
@@ -121,7 +154,7 @@
                     <h5 class="modal-title">Submit University Event Proposal</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="{{ route('subadmin.university_events.submit') }}" method="POST">
+                <form action="{{ route('subadmin.university_events.submit') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="modal-body">
                         <div class="alert alert-warning">
@@ -153,6 +186,14 @@
                         <div class="mb-3">
                             <label class="form-label">Target Audience</label>
                             <input type="text" class="form-control" name="target_audience" placeholder="e.g., All Alumni, Batch 2020, Computer Science">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-qr-code"></i> GCash QR Code (for Donations/Sponsorships)
+                            </label>
+                            <input type="file" class="form-control" name="gcash_qr_code" accept="image/*">
+                            <small class="text-muted">Optional: upload a GCash QR code that will be used if this university-wide event is approved.</small>
                         </div>
                     </div>
                     <div class="modal-footer">

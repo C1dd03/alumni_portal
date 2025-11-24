@@ -16,7 +16,7 @@ Route::get('/login', [AuthController::class, 'showLoginForm'])->name('alumni.log
 Route::post('/login', [AuthController::class, 'login'])->name('alumni.login.submit');
 Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('alumni.register');
 Route::post('/register', [AuthController::class, 'register'])->name('alumni.store');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Admin routes
 Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -108,11 +108,13 @@ Route::middleware(['role:sub_admin'])->prefix('subadmin')->name('subadmin.')->gr
     Route::put('/events/{id}', [SubAdminController::class, 'editEvent'])->name('events.edit');
     Route::delete('/events/{id}', [SubAdminController::class, 'deleteEvent'])->name('events.delete');
     Route::get('/events/{id}/registrants', [SubAdminController::class, 'viewEventRegistrants'])->name('events.registrants');
+    Route::post('/events/{id}/update-qr', [SubAdminController::class, 'updateOrganizationEventQr'])->name('events.update_qr');
     
     // University Events
     Route::get('/university-events', [SubAdminController::class, 'universityEvents'])->name('university_events');
     Route::post('/university-events', [SubAdminController::class, 'submitUniversityEvent'])->name('university_events.submit');
     Route::put('/university-events/{id}', [SubAdminController::class, 'editUniversityEvent'])->name('university_events.edit');
+    Route::post('/university-events/{id}/update-qr', [SubAdminController::class, 'updateUniversityEventQr'])->name('university_events.update_qr');
     
     // Attendance
     Route::get('/attendance', [SubAdminController::class, 'attendance'])->name('attendance');
