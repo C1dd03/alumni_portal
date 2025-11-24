@@ -3,42 +3,7 @@
 @section('title', 'Event Management')
 
 @section('sidebar')
-    <a href="{{ route('subadmin.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
-        <span>Dashboard</span>
-    </a>
-    <a href="{{ route('subadmin.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Organization Profile</span>
-    </a>
-    <a href="{{ route('subadmin.members') }}" class="nav-item">
-        <i class="bi bi-people"></i>
-        <span>Member Management</span>
-    </a>
-    <a href="{{ route('subadmin.events') }}" class="nav-item active">
-        <i class="bi bi-calendar-plus"></i>
-        <span>Event Creation</span>
-    </a>
-    <a href="{{ route('subadmin.university_events') }}" class="nav-item">
-        <i class="bi bi-calendar-check"></i>
-        <span>University Events</span>
-    </a>
-    <a href="{{ route('subadmin.attendance') }}" class="nav-item">
-        <i class="bi bi-clipboard-check"></i>
-        <span>Attendance Tracking</span>
-    </a>
-    <a href="{{ route('subadmin.announcements') }}" class="nav-item">
-        <i class="bi bi-megaphone"></i>
-        <span>Announcements</span>
-    </a>
-    <a href="{{ route('subadmin.reports') }}" class="nav-item">
-        <i class="bi bi-file-earmark-text"></i>
-        <span>Reporting & Analytics</span>
-    </a>
-    <a href="#" class="nav-item" data-logout>
-        <i class="bi bi-box-arrow-right"></i>
-        <span>Logout</span>
-    </a>
+    @include('subadmin.partials.sidebar')
 @endsection
 
 @section('content')
@@ -69,9 +34,27 @@
                         </div>
                         <span class="event-date">{{ $event->event_date->format('F j, Y') }}</span>
                     </div>
-                    <p class="text-muted">{{ $event->venue }}</p>
+                    <p class="text-muted"><i class="bi bi-geo-alt"></i> {{ $event->venue }}</p>
                     <p>{{ Str::limit($event->description, 100) }}</p>
-                    <small class="text-muted">Participants: <strong>{{ $event->participants()->count() }}</strong></small>
+                    
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div>
+                            <small class="text-muted">
+                                <i class="bi bi-people"></i> <strong>{{ $event->participants()->count() }}</strong> Registrants
+                            </small>
+                            @if($event->gcash_qr_code)
+                                <br><small class="text-success"><i class="bi bi-qr-code"></i> QR Code Uploaded</small>
+                            @endif
+                        </div>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ route('subadmin.events.registrants', $event->id) }}" class="btn btn-outline-primary" title="View Registrants">
+                                <i class="bi bi-people"></i>
+                            </a>
+                            <a href="{{ route('subadmin.events.sponsorships', $event->id) }}" class="btn btn-outline-success" title="View Sponsorships">
+                                <i class="bi bi-cash-coin"></i>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         @empty
@@ -93,11 +76,11 @@
                     <h5 class="modal-title"><i class="bi bi-calendar-plus"></i> Create Organization Event</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="{{ route('subadmin.events.create') }}" method="POST">
+                <form action="{{ route('subadmin.events.create') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="title" class="form-label">Event Title</label>
+                            <label for="title" class="form-label">Event Title *</label>
                             <input type="text" class="form-control" id="title" name="title" required>
                         </div>
                         <div class="mb-3">
@@ -106,22 +89,47 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label for="event_date" class="form-label">Event Date</label>
+                                <label for="event_date" class="form-label">Event Date *</label>
                                 <input type="datetime-local" class="form-control" id="event_date" name="event_date" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label for="venue" class="form-label">Venue</label>
+                                <label for="event_end_date" class="form-label">End Date (Optional)</label>
+                                <input type="datetime-local" class="form-control" id="event_end_date" name="event_end_date">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="venue" class="form-label">Venue *</label>
                                 <input type="text" class="form-control" id="venue" name="venue" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="event_time" class="form-label">Time</label>
+                                <input type="text" class="form-control" id="event_time" name="event_time" placeholder="e.g., 9:00 AM - 5:00 PM">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="target_audience" class="form-label">Target Audience</label>
+                                <input type="text" class="form-control" id="target_audience" name="target_audience" placeholder="e.g., all members, cs students">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="max_participants" class="form-label">Max Participants</label>
+                                <input type="number" class="form-control" id="max_participants" name="max_participants" min="1" placeholder="Leave blank for unlimited">
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label for="target_audience" class="form-label">Target Audience</label>
-                            <input type="text" class="form-control" id="target_audience" name="target_audience" placeholder="e.g., all members, cs students">
+                            <label for="gcash_qr_code" class="form-label">
+                                <i class="bi bi-qr-code"></i> GCash QR Code (for Donations/Sponsorships)
+                            </label>
+                            <input type="file" class="form-control" id="gcash_qr_code" name="gcash_qr_code" accept="image/*">
+                            <small class="text-muted">Upload a GCash QR code to allow alumni to donate/sponsor this event</small>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Create Event</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Create Event
+                        </button>
                     </div>
                 </form>
             </div>

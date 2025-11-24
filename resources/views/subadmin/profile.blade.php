@@ -3,42 +3,7 @@
 @section('title', 'Organization Profile')
 
 @section('sidebar')
-    <a href="{{ route('subadmin.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
-        <span>Dashboard</span>
-    </a>
-    <a href="{{ route('subadmin.profile') }}" class="nav-item active">
-        <i class="bi bi-person-circle"></i>
-        <span>Organization Profile</span>
-    </a>
-    <a href="{{ route('subadmin.members') }}" class="nav-item">
-        <i class="bi bi-people"></i>
-        <span>Member Management</span>
-    </a>
-    <a href="{{ route('subadmin.events') }}" class="nav-item">
-        <i class="bi bi-calendar-plus"></i>
-        <span>Event Creation</span>
-    </a>
-    <a href="{{ route('subadmin.university_events') }}" class="nav-item">
-        <i class="bi bi-calendar-check"></i>
-        <span>University Events</span>
-    </a>
-    <a href="{{ route('subadmin.attendance') }}" class="nav-item">
-        <i class="bi bi-clipboard-check"></i>
-        <span>Attendance Tracking</span>
-    </a>
-    <a href="{{ route('subadmin.announcements') }}" class="nav-item">
-        <i class="bi bi-megaphone"></i>
-        <span>Announcements</span>
-    </a>
-    <a href="{{ route('subadmin.reports') }}" class="nav-item">
-        <i class="bi bi-file-earmark-text"></i>
-        <span>Reporting & Analytics</span>
-    </a>
-    <a href="#" class="nav-item" data-logout>
-        <i class="bi bi-box-arrow-right"></i>
-        <span>Logout</span>
-    </a>
+    @include('subadmin.partials.sidebar')
 @endsection
 
 @section('content')
@@ -96,6 +61,31 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Contact Phone</label>
                         <input type="text" class="form-control" name="contact_phone" value="{{ old('contact_phone', $organization->contact_phone) }}">
+                    </div>
+                </div>
+
+                <h5 class="mt-4 mb-3"><i class="bi bi-link-45deg"></i> Social Media Links</h5>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><i class="bi bi-globe"></i> Website</label>
+                        <input type="url" class="form-control" name="website" value="{{ old('website', $organization->website) }}" placeholder="https://example.com">
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><i class="bi bi-facebook"></i> Facebook</label>
+                        <input type="text" class="form-control" name="facebook" value="{{ old('facebook', $organization->facebook) }}" placeholder="facebook.com/yourpage">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><i class="bi bi-twitter"></i> Twitter</label>
+                        <input type="text" class="form-control" name="twitter" value="{{ old('twitter', $organization->twitter) }}" placeholder="@yourhandle">
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><i class="bi bi-instagram"></i> Instagram</label>
+                        <input type="text" class="form-control" name="instagram" value="{{ old('instagram', $organization->instagram) }}" placeholder="@yourhandle">
                     </div>
                 </div>
 

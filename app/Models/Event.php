@@ -15,10 +15,12 @@ class Event extends Model
         'event_time',
         'type',
         'status',
+        'rejection_reason',
         'organization_id',
         'created_by',
         'target_audience',
         'max_participants',
+        'gcash_qr_code',
     ];
 
     protected $casts = [

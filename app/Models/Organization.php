@@ -13,6 +13,10 @@ class Organization extends Model
         'category',
         'contact_email',
         'contact_phone',
+        'website',
+        'facebook',
+        'twitter',
+        'instagram',
         'status',
         'admin_id',
     ];

@@ -3,42 +3,7 @@
 @section('title', 'Announcements')
 
 @section('sidebar')
-    <a href="{{ route('subadmin.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
-        <span>Dashboard</span>
-    </a>
-    <a href="{{ route('subadmin.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Organization Profile</span>
-    </a>
-    <a href="{{ route('subadmin.members') }}" class="nav-item">
-        <i class="bi bi-people"></i>
-        <span>Member Management</span>
-    </a>
-    <a href="{{ route('subadmin.events') }}" class="nav-item">
-        <i class="bi bi-calendar-plus"></i>
-        <span>Event Creation</span>
-    </a>
-    <a href="{{ route('subadmin.university_events') }}" class="nav-item">
-        <i class="bi bi-calendar-check"></i>
-        <span>University Events</span>
-    </a>
-    <a href="{{ route('subadmin.attendance') }}" class="nav-item">
-        <i class="bi bi-clipboard-check"></i>
-        <span>Attendance Tracking</span>
-    </a>
-    <a href="{{ route('subadmin.announcements') }}" class="nav-item active">
-        <i class="bi bi-megaphone"></i>
-        <span>Announcements</span>
-    </a>
-    <a href="{{ route('subadmin.reports') }}" class="nav-item">
-        <i class="bi bi-file-earmark-text"></i>
-        <span>Reporting & Analytics</span>
-    </a>
-    <a href="#" class="nav-item" data-logout>
-        <i class="bi bi-box-arrow-right"></i>
-        <span>Logout</span>
-    </a>
+    @include('subadmin.partials.sidebar')
 @endsection
 
 @section('content')
@@ -93,10 +58,19 @@
                             <label for="content" class="form-label">Content</label>
                             <textarea class="form-control" id="content" name="content" rows="4" required></textarea>
                         </div>
+                        <div class="mb-3">
+                            <label for="target_audience" class="form-label">Target Audience</label>
+                            <select class="form-select" id="target_audience" name="target_audience">
+                                <option value="all_members">All Organization Members</option>
+                                <option value="event_participants">Event Participants Only</option>
+                                <option value="registered_only">Registered Members Only</option>
+                            </select>
+                            <small class="text-muted">Choose who should receive this announcement</small>
+                        </div>
                         <div class="form-check mb-3">
-                            <input type="checkbox" class="form-check-input" id="send_notification" name="send_notification" value="1">
+                            <input type="checkbox" class="form-check-input" id="send_notification" name="send_notification" value="1" checked>
                             <label class="form-check-label" for="send_notification">
-                                Send notification to all members
+                                <i class="bi bi-bell"></i> Send notification to selected audience
                             </label>
                         </div>
                     </div>

@@ -128,6 +128,12 @@ Route::middleware(['role:sub_admin'])->prefix('subadmin')->name('subadmin.')->gr
     Route::get('/reports', [SubAdminController::class, 'reports'])->name('reports');
     Route::post('/reports/export', [SubAdminController::class, 'exportReport'])->name('reports.export');
     
+    // Sponsorships
+    Route::get('/sponsorships', [SubAdminController::class, 'sponsorships'])->name('sponsorships');
+    Route::get('/events/{id}/sponsorships', [SubAdminController::class, 'viewEventSponsorships'])->name('events.sponsorships');
+    Route::post('/sponsorships/{id}/confirm', [SubAdminController::class, 'confirmSponsorship'])->name('sponsorships.confirm');
+    Route::post('/sponsorships/{id}/cancel', [SubAdminController::class, 'cancelSponsorship'])->name('sponsorships.cancel');
+    
     // Change Password
     Route::post('/change-password', [SubAdminController::class, 'changePassword'])->name('change_password');
 });

@@ -3,42 +3,7 @@
 @section('title', 'Attendance Tracking')
 
 @section('sidebar')
-    <a href="{{ route('subadmin.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
-        <span>Dashboard</span>
-    </a>
-    <a href="{{ route('subadmin.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Organization Profile</span>
-    </a>
-    <a href="{{ route('subadmin.members') }}" class="nav-item">
-        <i class="bi bi-people"></i>
-        <span>Member Management</span>
-    </a>
-    <a href="{{ route('subadmin.events') }}" class="nav-item">
-        <i class="bi bi-calendar-plus"></i>
-        <span>Event Creation</span>
-    </a>
-    <a href="{{ route('subadmin.university_events') }}" class="nav-item">
-        <i class="bi bi-calendar-check"></i>
-        <span>University Events</span>
-    </a>
-    <a href="{{ route('subadmin.attendance') }}" class="nav-item active">
-        <i class="bi bi-clipboard-check"></i>
-        <span>Attendance Tracking</span>
-    </a>
-    <a href="{{ route('subadmin.announcements') }}" class="nav-item">
-        <i class="bi bi-megaphone"></i>
-        <span>Announcements</span>
-    </a>
-    <a href="{{ route('subadmin.reports') }}" class="nav-item">
-        <i class="bi bi-file-earmark-text"></i>
-        <span>Reporting & Analytics</span>
-    </a>
-    <a href="#" class="nav-item" data-logout>
-        <i class="bi bi-box-arrow-right"></i>
-        <span>Logout</span>
-    </a>
+    @include('subadmin.partials.sidebar')
 @endsection
 
 @section('content')

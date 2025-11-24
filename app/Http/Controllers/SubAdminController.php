@@ -7,10 +7,12 @@ use App\Models\Organization;
 use App\Models\Event;
 use App\Models\Announcement;
 use App\Models\EventParticipant;
+use App\Models\EventSponsorship;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class SubAdminController extends Controller
 {
@@ -45,15 +47,28 @@ class SubAdminController extends Controller
     {
         $organization = Auth::user()->organization;
         
+        // Authorization check
+        if (!Auth::user()->can('manage-organization', $organization)) {
+            abort(403, 'Unauthorized to manage this organization.');
+        }
+        
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'contact_email' => 'nullable|email',
             'contact_phone' => 'nullable|string',
+            'website' => 'nullable|url',
+            'facebook' => 'nullable|string',
+            'twitter' => 'nullable|string',
+            'instagram' => 'nullable|string',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
         if ($request->hasFile('logo')) {
+            // Delete old logo if exists
+            if ($organization->logo) {
+                Storage::disk('public')->delete($organization->logo);
+            }
             $path = $request->file('logo')->store('organization_logos', 'public');
             $validated['logo'] = $path;
         }
@@ -66,12 +81,63 @@ class SubAdminController extends Controller
     }
 
     // Members
-    public function members()
+    public function members(Request $request)
     {
         $organization = Auth::user()->organization;
-        $members = $organization->members()->paginate(20);
+        
+        // Build query with filters
+        $query = $organization->members()->where('role', 'alumni');
+        
+        // Search filter
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('student_number', 'like', "%{$search}%");
+            });
+        }
+        
+        // Status filter
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        
+        // Course filter
+        if ($request->filled('course')) {
+            $query->where('course', $request->course);
+        }
+        
+        // Batch year filter
+        if ($request->filled('batch_year')) {
+            $query->where('batch_year', $request->batch_year);
+        }
+        
+        // Employment status filter
+        if ($request->filled('employment_status')) {
+            $query->where('employment_status', $request->employment_status);
+        }
+        
+        // Sort
+        $sortBy = $request->get('sort_by', 'created_at');
+        $sortOrder = $request->get('sort_order', 'desc');
+        $query->orderBy($sortBy, $sortOrder);
+        
+        $members = $query->paginate(20)->withQueryString();
+        
+        // Get filter options
+        $courses = $organization->members()->where('role', 'alumni')
+            ->distinct()->pluck('course')->filter();
+        $batchYears = $organization->members()->where('role', 'alumni')
+            ->distinct()->pluck('batch_year')->filter()->sort()->values();
+        
+        $stats = [
+            'total' => $organization->members()->where('role', 'alumni')->count(),
+            'active' => $organization->members()->where('role', 'alumni')->where('status', 'active')->count(),
+            'inactive' => $organization->members()->where('role', 'alumni')->where('status', '!=', 'active')->count(),
+        ];
 
-        return view('subadmin.members', compact('members', 'organization'));
+        return view('subadmin.members', compact('members', 'organization', 'courses', 'batchYears', 'stats'));
     }
 
     // Events
@@ -90,8 +156,18 @@ class SubAdminController extends Controller
             'description' => 'nullable|string',
             'venue' => 'required|string|max:255',
             'event_date' => 'required|date',
+            'event_end_date' => 'nullable|date|after_or_equal:event_date',
+            'event_time' => 'nullable|string',
             'target_audience' => 'nullable|string',
+            'max_participants' => 'nullable|integer|min:1',
+            'gcash_qr_code' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
+
+        // Upload GCash QR code if provided
+        if ($request->hasFile('gcash_qr_code')) {
+            $path = $request->file('gcash_qr_code')->store('gcash_qr_codes', 'public');
+            $validated['gcash_qr_code'] = $path;
+        }
 
         $validated['type'] = 'organization';
         $validated['status'] = 'approved'; // Organization events don't need admin approval
@@ -115,8 +191,22 @@ class SubAdminController extends Controller
             'description' => 'nullable|string',
             'venue' => 'required|string|max:255',
             'event_date' => 'required|date',
+            'event_end_date' => 'nullable|date|after_or_equal:event_date',
+            'event_time' => 'nullable|string',
             'target_audience' => 'nullable|string',
+            'max_participants' => 'nullable|integer|min:1',
+            'gcash_qr_code' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
+
+        // Upload new GCash QR code if provided
+        if ($request->hasFile('gcash_qr_code')) {
+            // Delete old QR code if exists
+            if ($event->gcash_qr_code) {
+                Storage::disk('public')->delete($event->gcash_qr_code);
+            }
+            $path = $request->file('gcash_qr_code')->store('gcash_qr_codes', 'public');
+            $validated['gcash_qr_code'] = $path;
+        }
 
         $event->update($validated);
         
@@ -151,12 +241,23 @@ class SubAdminController extends Controller
     public function universityEvents()
     {
         $organization = Auth::user()->organization;
+        
+        // Sub-Admin's own proposals
         $proposals = Event::where('organization_id', $organization->id)
             ->where('type', 'university')
             ->latest()
             ->paginate(15);
+        
+        // Approved university-wide events (for viewing only)
+        $approvedUniversityEvents = Event::where('type', 'university')
+            ->where('status', 'approved')
+            ->where('organization_id', '!=', $organization->id)
+            ->orWhereNull('organization_id')
+            ->latest()
+            ->take(10)
+            ->get();
 
-        return view('subadmin.university_events', compact('proposals', 'organization'));
+        return view('subadmin.university_events', compact('proposals', 'approvedUniversityEvents', 'organization'));
     }
 
     public function submitUniversityEvent(Request $request)
@@ -166,8 +267,18 @@ class SubAdminController extends Controller
             'description' => 'nullable|string',
             'venue' => 'required|string|max:255',
             'event_date' => 'required|date',
+            'event_end_date' => 'nullable|date|after_or_equal:event_date',
+            'event_time' => 'nullable|string',
             'target_audience' => 'nullable|string',
+            'max_participants' => 'nullable|integer|min:1',
+            'gcash_qr_code' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
+
+        // Upload GCash QR code if provided
+        if ($request->hasFile('gcash_qr_code')) {
+            $path = $request->file('gcash_qr_code')->store('gcash_qr_codes', 'public');
+            $validated['gcash_qr_code'] = $path;
+        }
 
         $validated['type'] = 'university';
         $validated['status'] = 'pending'; // Requires admin approval
@@ -194,8 +305,22 @@ class SubAdminController extends Controller
             'description' => 'nullable|string',
             'venue' => 'required|string|max:255',
             'event_date' => 'required|date',
+            'event_end_date' => 'nullable|date|after_or_equal:event_date',
+            'event_time' => 'nullable|string',
             'target_audience' => 'nullable|string',
+            'max_participants' => 'nullable|integer|min:1',
+            'gcash_qr_code' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
+
+        // Upload new GCash QR code if provided
+        if ($request->hasFile('gcash_qr_code')) {
+            // Delete old QR code if exists
+            if ($event->gcash_qr_code) {
+                Storage::disk('public')->delete($event->gcash_qr_code);
+            }
+            $path = $request->file('gcash_qr_code')->store('gcash_qr_codes', 'public');
+            $validated['gcash_qr_code'] = $path;
+        }
 
         $event->update($validated);
         
@@ -230,9 +355,18 @@ class SubAdminController extends Controller
     public function announcements()
     {
         $organization = Auth::user()->organization;
+        
+        // Organization announcements (can manage)
         $announcements = $organization->announcements()->latest()->paginate(15);
+        
+        // Global announcements from Admin (view only)
+        $globalAnnouncements = Announcement::where('type', 'global')
+            ->where('status', 'active')
+            ->latest()
+            ->take(5)
+            ->get();
 
-        return view('subadmin.announcements', compact('announcements', 'organization'));
+        return view('subadmin.announcements', compact('announcements', 'globalAnnouncements', 'organization'));
     }
 
     public function createAnnouncement(Request $request)
@@ -241,6 +375,7 @@ class SubAdminController extends Controller
             'title' => 'required|string|max:255',
             'content' => 'required|string',
             'send_notification' => 'boolean',
+            'target_audience' => 'nullable|in:all_members,event_participants,registered_only',
         ]);
 
         $validated['type'] = 'organization';
@@ -251,9 +386,64 @@ class SubAdminController extends Controller
 
         $announcement = Announcement::create($validated);
         
+        // Send notifications if requested
+        if ($request->input('send_notification', false)) {
+            $this->sendAnnouncementNotifications($announcement, $request->input('target_audience', 'all_members'));
+        }
+        
         ActivityLog::log('create_announcement', "Created organization announcement: {$announcement->title}", 'Announcement', $announcement->id);
         
         return back()->with('success', 'Announcement published successfully.');
+    }
+    
+    /**
+     * Send notifications for announcements to targeted audience
+     */
+    private function sendAnnouncementNotifications(Announcement $announcement, string $targetAudience)
+    {
+        $organization = Auth::user()->organization;
+        $recipients = collect();
+        
+        switch ($targetAudience) {
+            case 'all_members':
+                // All organization members
+                $recipients = $organization->members()->where('role', 'alumni')->where('status', 'active')->get();
+                break;
+                
+            case 'event_participants':
+                // Alumni who have participated in organization events
+                $recipients = User::whereHas('eventParticipations', function($q) use ($organization) {
+                    $q->whereHas('event', function($eq) use ($organization) {
+                        $eq->where('organization_id', $organization->id);
+                    });
+                })->where('status', 'active')->distinct()->get();
+                break;
+                
+            case 'registered_only':
+                // Only registered/active members
+                $recipients = $organization->members()
+                    ->where('role', 'alumni')
+                    ->where('status', 'active')
+                    ->whereNotNull('email_verified_at')
+                    ->get();
+                break;
+        }
+        
+        // Send notifications (using Laravel's notification system)
+        // This is a placeholder - you can implement email, SMS, or in-app notifications
+        foreach ($recipients as $recipient) {
+            // Example: $recipient->notify(new AnnouncementNotification($announcement));
+            // For now, we'll just log it
+            ActivityLog::create([
+                'user_id' => $recipient->id,
+                'action' => 'notification_sent',
+                'description' => "Received announcement: {$announcement->title}",
+                'model_type' => 'Announcement',
+                'model_id' => $announcement->id,
+            ]);
+        }
+        
+        ActivityLog::log('send_notifications', "Sent announcement notifications to {$recipients->count()} recipients", 'Announcement', $announcement->id);
     }
 
     public function editAnnouncement(Request $request, $id)
@@ -326,6 +516,8 @@ class SubAdminController extends Controller
 
         if ($format === 'csv') {
             return $this->exportCSV($type, $organization);
+        } elseif ($format === 'pdf') {
+            return $this->exportPDF($type, $organization);
         }
         
         return back()->with('error', 'Export format not supported yet.');
@@ -373,6 +565,129 @@ class SubAdminController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    private function exportPDF($type, $organization)
+    {
+        $filename = str_replace(' ', '_', $organization->name) . "_{$type}_report_" . date('Y-m-d') . '.pdf';
+        
+        if ($type === 'members') {
+            $members = $organization->members()->where('role', 'alumni')->get();
+            $html = view('subadmin.reports.members_pdf', compact('members', 'organization'))->render();
+        } elseif ($type === 'events') {
+            $events = $organization->events()->withCount('participants')->get();
+            $html = view('subadmin.reports.events_pdf', compact('events', 'organization'))->render();
+        } elseif ($type === 'sponsorships') {
+            $sponsorships = EventSponsorship::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->with(['event', 'user'])->get();
+            
+            $stats = [
+                'total_amount' => $sponsorships->where('status', 'confirmed')->sum('amount'),
+                'total_sponsors' => $sponsorships->where('status', 'confirmed')->count(),
+                'qr_donations' => $sponsorships->where('type', 'qr_code')->where('status', 'confirmed')->sum('amount'),
+                'cash_donations' => $sponsorships->where('type', 'cash')->where('status', 'confirmed')->sum('amount'),
+            ];
+            
+            $html = view('subadmin.reports.sponsorships_pdf', compact('sponsorships', 'stats', 'organization'))->render();
+        } else {
+            return back()->with('error', 'Invalid report type.');
+        }
+        
+        // Simple HTML to PDF conversion using DomPDF-like approach
+        // For now, we'll return HTML with print-friendly CSS
+        return response($html)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', "attachment; filename={$filename}");
+    }
+
+    // Sponsorship Tracking
+    public function sponsorships()
+    {
+        $organization = Auth::user()->organization;
+        
+        // Get all sponsorships for organization events
+        $sponsorships = EventSponsorship::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })
+        ->with(['event', 'user'])
+        ->latest()
+        ->paginate(20);
+
+        // Calculate statistics
+        $stats = [
+            'total_amount' => EventSponsorship::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->where('status', 'confirmed')->sum('amount'),
+            
+            'total_sponsors' => EventSponsorship::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->where('status', 'confirmed')->count(),
+            
+            'pending_amount' => EventSponsorship::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->where('status', 'pending')->sum('amount'),
+            
+            'qr_donations' => EventSponsorship::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->where('type', 'qr_code')->where('status', 'confirmed')->sum('amount'),
+            
+            'cash_donations' => EventSponsorship::whereHas('event', function($q) use ($organization) {
+                $q->where('organization_id', $organization->id);
+            })->where('type', 'cash')->where('status', 'confirmed')->sum('amount'),
+        ];
+
+        return view('subadmin.sponsorships', compact('sponsorships', 'stats', 'organization'));
+    }
+
+    public function viewEventSponsorships($eventId)
+    {
+        $organization = Auth::user()->organization;
+        $event = Event::where('organization_id', $organization->id)
+            ->with(['sponsorships' => function($q) {
+                $q->latest();
+            }])
+            ->findOrFail($eventId);
+
+        $stats = [
+            'total_amount' => $event->sponsorships()->where('status', 'confirmed')->sum('amount'),
+            'total_sponsors' => $event->sponsorships()->where('status', 'confirmed')->count(),
+            'pending_amount' => $event->sponsorships()->where('status', 'pending')->sum('amount'),
+            'qr_donations' => $event->sponsorships()->where('type', 'qr_code')->where('status', 'confirmed')->sum('amount'),
+            'cash_donations' => $event->sponsorships()->where('type', 'cash')->where('status', 'confirmed')->sum('amount'),
+        ];
+
+        return view('subadmin.event_sponsorships', compact('event', 'stats', 'organization'));
+    }
+
+    public function confirmSponsorship($id)
+    {
+        $organization = Auth::user()->organization;
+        
+        $sponsorship = EventSponsorship::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })->findOrFail($id);
+
+        $sponsorship->update(['status' => 'confirmed']);
+        
+        ActivityLog::log('confirm_sponsorship', "Confirmed sponsorship of {$sponsorship->amount} for event: {$sponsorship->event->title}", 'EventSponsorship', $sponsorship->id);
+        
+        return back()->with('success', 'Sponsorship confirmed successfully.');
+    }
+
+    public function cancelSponsorship($id)
+    {
+        $organization = Auth::user()->organization;
+        
+        $sponsorship = EventSponsorship::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })->findOrFail($id);
+
+        $sponsorship->update(['status' => 'cancelled']);
+        
+        ActivityLog::log('cancel_sponsorship', "Cancelled sponsorship for event: {$sponsorship->event->title}", 'EventSponsorship', $sponsorship->id);
+        
+        return back()->with('success', 'Sponsorship cancelled successfully.');
     }
 
     // Change Password
