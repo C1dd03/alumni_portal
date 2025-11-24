@@ -8,16 +8,16 @@
 
 @section('content')
     <div class="dashboard-header mb-4">
-    <div class="d-flex justify-content-between align-items-center w-100">
-        <div>
-            <h1 class="mb-1"><i class="bi bi-cash-coin me-2"></i>Sponsorship & Donation Reports</h1>
-            <p class="text-muted mb-0">Track and analyze sponsorships and donations</p>
+        <div class="d-flex justify-content-between align-items-center w-100">
+            <div>
+                <h1 class="mb-1"><i class="bi bi-cash-coin me-2"></i>Sponsorship & Donation Reports</h1>
+                <p class="text-muted mb-0">Track and analyze sponsorships and donations</p>
+            </div>
+            <a href="{{ route('subadmin.reports') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Reports
+            </a>
         </div>
-        <a href="{{ route('subadmin.reports') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-2"></i>Back to Reports
-        </a>
     </div>
-</div>
 
 
     <!-- Filters Section -->

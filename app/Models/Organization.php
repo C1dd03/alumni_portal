@@ -9,6 +9,7 @@ class Organization extends Model
     protected $fillable = [
         'name',
         'logo',
+        'gcash_qr_code',
         'description',
         'category',
         'contact_email',

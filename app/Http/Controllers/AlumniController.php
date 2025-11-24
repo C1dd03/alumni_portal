@@ -172,6 +172,58 @@ class AlumniController extends Controller
         return view('alumni.announcements', compact('announcements'));
     }
 
+    // Sponsorships
+    public function sponsorships()
+    {
+        $user = Auth::user();
+        
+        // Get events available for sponsorship
+        $events = Event::where('status', 'approved')
+            ->where('event_date', '>', now())
+            ->where(function($query) use ($user) {
+                $query->where('type', 'university')
+                      ->orWhere('organization_id', $user->organization_id);
+            })
+            ->with('organization')
+            ->latest()
+            ->get();
+
+        // Get user's donations (assuming we'll create this model)
+        // For now, return empty collection
+        $donations = collect([]);
+
+        return view('alumni.sponsorships', compact('events', 'donations'));
+    }
+
+    public function storeSponsorship(Request $request, $eventId)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:1',
+            'message' => 'nullable|string|max:1000',
+            'proof_of_payment' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        $event = Event::findOrFail($eventId);
+        $user = Auth::user();
+
+        // Handle proof of payment upload
+        if ($request->hasFile('proof_of_payment')) {
+            $path = $request->file('proof_of_payment')->store('sponsorship_proofs', 'public');
+            $validated['proof_of_payment'] = $path;
+        }
+
+        // For now, we'll log this as an activity
+        // In production, you would create a Sponsorship model and save to database
+        ActivityLog::log(
+            'event_sponsorship', 
+            "Sponsored event '{$event->title}' with amount: ₱" . number_format($validated['amount'], 2),
+            'Event',
+            $event->id
+        );
+
+        return back()->with('success', 'Thank you for your sponsorship! Your donation has been submitted for confirmation.');
+    }
+
     // Helper: Calculate profile completion
     private function calculateProfileCompletion($user)
     {

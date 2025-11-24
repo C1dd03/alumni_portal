@@ -1,15 +1,15 @@
-@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'MY ALUMNI PROFILE'])
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'ALUMNI PORTAL'])
 
 @section('title', 'Browse Events')
 
 @section('sidebar')
     <a href="{{ route('alumni.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
+        <i class="bi bi-house-door"></i>
         <span>Dashboard</span>
     </a>
     <a href="{{ route('alumni.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Update Profile</span>
+        <i class="bi bi-person"></i>
+        <span>My Profile</span>
     </a>
     <a href="{{ route('alumni.browse_events') }}" class="nav-item active">
         <i class="bi bi-calendar-event"></i>
@@ -23,10 +23,15 @@
         <i class="bi bi-clock-history"></i>
         <span>Event History</span>
     </a>
+    <a href="{{ route('alumni.sponsorships') }}" class="nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Sponsorships</span>
+    </a>
     <a href="{{ route('alumni.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
+    <div class="nav-divider"></div>
     <a href="#" class="nav-item" data-logout>
         <i class="bi bi-box-arrow-right"></i>
         <span>Logout</span>
@@ -34,51 +39,78 @@
 @endsection
 
 @section('content')
-    <div class="dashboard-header">
-        <h1>Browse Events</h1>
-        <p class="text-muted mb-0">Discover and register for upcoming events</p>
+    <!-- Page Header -->
+    <div class="alumni-page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">
+                <i class="bi bi-calendar-event"></i>
+                Browse Events
+            </h1>
+            <p class="page-subtitle">Discover and register for upcoming university and organization events</p>
+        </div>
     </div>
 
-    <div class="row">
+    <!-- Events Grid -->
+    <div class="alumni-events-grid">
         @forelse($events as $event)
-            <div class="col-md-6 mb-3">
-                <div class="event-card">
-                    <div class="event-date">
-                        <h4>{{ $event->event_date->format('d') }}</h4>
-                        <p>{{ $event->event_date->format('F Y') }}</p>
+            <div class="alumni-event-card">
+                <div class="event-card-header">
+                    <div class="event-date-box">
+                        <span class="event-date-day">{{ $event->event_date->format('d') }}</span>
+                        <span class="event-date-month">{{ $event->event_date->format('M') }}</span>
                     </div>
-                    <h5>{{ $event->title }}</h5>
-                    <p class="text-muted">{{ $event->venue }}</p>
-                    <p>{{ Str::limit($event->description, 150) }}</p>
+                    @if($event->organization)
+                        <span class="event-type-badge badge-org">{{ $event->organization->name }}</span>
+                    @else
+                        <span class="event-type-badge badge-university">University</span>
+                    @endif
+                </div>
+                
+                <div class="event-card-body">
+                    <h3 class="event-card-title">{{ $event->title }}</h3>
+                    <p class="event-card-venue">
+                        <i class="bi bi-geo-alt"></i> {{ $event->venue }}
+                    </p>
+                    <p class="event-card-description">{{ Str::limit($event->description, 120) }}</p>
                     
-                    <div class="d-flex justify-content-between align-items-center">
-                        <small class="text-muted">
-                            <i class="bi bi-people"></i> {{ $event->participants()->count() }} Registered
-                        </small>
-                        
-                        @if(Auth::user()->eventParticipations()->where('event_id', $event->id)->exists())
-                            <button class="btn btn-sm btn-secondary" disabled>
-                                <i class="bi bi-check-circle"></i> Registered
-                            </button>
-                        @else
-                            <form action="{{ route('alumni.events.register', $event->id) }}" method="POST">
-                                @csrf
-                                <button type="submit" class="btn btn-sm btn-primary">
-                                    <i class="bi bi-calendar-plus"></i> Register
-                                </button>
-                            </form>
-                        @endif
+                    <div class="event-card-meta">
+                        <span class="event-participants">
+                            <i class="bi bi-people"></i> {{ $event->participants()->count() }} registered
+                        </span>
+                        <span class="event-time">
+                            <i class="bi bi-clock"></i> {{ $event->event_date->format('h:i A') }}
+                        </span>
                     </div>
+                </div>
+                
+                <div class="event-card-footer">
+                    @if(Auth::user()->eventParticipations()->where('event_id', $event->id)->exists())
+                        <button class="btn-event-registered" disabled>
+                            <i class="bi bi-check-circle-fill"></i> Already Registered
+                        </button>
+                    @else
+                        <form action="{{ route('alumni.events.register', $event->id) }}" method="POST" class="w-100">
+                            @csrf
+                            <button type="submit" class="btn-event-register">
+                                <i class="bi bi-calendar-plus"></i> Register Now
+                            </button>
+                        </form>
+                    @endif
                 </div>
             </div>
         @empty
-            <div class="col-12">
-                <p class="text-center text-muted">No events available at this time</p>
+            <div class="empty-state-full">
+                <i class="bi bi-calendar-x"></i>
+                <h3>No Events Available</h3>
+                <p>There are no upcoming events at this time. Check back later!</p>
             </div>
         @endforelse
     </div>
 
-    <div class="d-flex justify-content-center mt-4">
-        {{ $events->links() }}
-    </div>
+    <!-- Pagination -->
+    @if($events->hasPages())
+        <div class="alumni-pagination">
+            {{ $events->links() }}
+        </div>
+    @endif
 @endsection

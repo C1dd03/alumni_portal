@@ -1,15 +1,15 @@
-@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'MY ALUMNI PROFILE'])
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'ALUMNI PORTAL'])
 
 @section('title', 'Event History')
 
 @section('sidebar')
     <a href="{{ route('alumni.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
+        <i class="bi bi-house-door"></i>
         <span>Dashboard</span>
     </a>
     <a href="{{ route('alumni.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Update Profile</span>
+        <i class="bi bi-person"></i>
+        <span>My Profile</span>
     </a>
     <a href="{{ route('alumni.browse_events') }}" class="nav-item">
         <i class="bi bi-calendar-event"></i>
@@ -23,10 +23,15 @@
         <i class="bi bi-clock-history"></i>
         <span>Event History</span>
     </a>
+    <a href="{{ route('alumni.sponsorships') }}" class="nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Sponsorships</span>
+    </a>
     <a href="{{ route('alumni.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
+    <div class="nav-divider"></div>
     <a href="#" class="nav-item" data-logout>
         <i class="bi bi-box-arrow-right"></i>
         <span>Logout</span>
@@ -34,134 +39,129 @@
 @endsection
 
 @section('content')
-    <div class="dashboard-header">
-        <h1><i class="bi bi-clock-history"></i> My Event History</h1>
-        <p class="text-muted mb-0">View your past event participation and attendance record</p>
+    <!-- Page Header -->
+    <div class="alumni-page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">
+                <i class="bi bi-clock-history"></i>
+                Event History
+            </h1>
+            <p class="page-subtitle">View your past event participation and attendance record</p>
+        </div>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <div class="row text-center">
-                <div class="col-md-4">
-                    <h3>{{ $pastEvents->total() }}</h3>
-                    <p class="text-muted mb-0">Total Events</p>
-                </div>
-                <div class="col-md-4">
-                    <h3>{{ $pastEvents->where('status', 'attended')->count() }}</h3>
-                    <p class="text-muted mb-0">Attended</p>
-                </div>
-                <div class="col-md-4">
-                    @php
-                        $total = $pastEvents->total();
-                        $attended = $pastEvents->where('status', 'attended')->count();
-                        $rate = $total > 0 ? round(($attended / $total) * 100) : 0;
-                    @endphp
-                    <h3>{{ $rate }}%</h3>
-                    <p class="text-muted mb-0">Attendance Rate</p>
-                </div>
+    <!-- Statistics Cards -->
+    <div class="alumni-history-stats">
+        <div class="history-stat-card">
+            <div class="stat-icon-circle stat-blue">
+                <i class="bi bi-calendar-event"></i>
+            </div>
+            <div class="stat-details">
+                <h3 class="stat-value">{{ $pastEvents->total() }}</h3>
+                <p class="stat-name">Total Events</p>
+            </div>
+        </div>
+        
+        <div class="history-stat-card">
+            <div class="stat-icon-circle stat-green">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-details">
+                <h3 class="stat-value">{{ $pastEvents->where('status', 'attended')->count() }}</h3>
+                <p class="stat-name">Attended</p>
+            </div>
+        </div>
+        
+        <div class="history-stat-card">
+            <div class="stat-icon-circle stat-purple">
+                <i class="bi bi-graph-up"></i>
+            </div>
+            <div class="stat-details">
+                @php
+                    $total = $pastEvents->total();
+                    $attended = $pastEvents->where('status', 'attended')->count();
+                    $rate = $total > 0 ? round(($attended / $total) * 100) : 0;
+                @endphp
+                <h3 class="stat-value">{{ $rate }}%</h3>
+                <p class="stat-name">Attendance Rate</p>
             </div>
         </div>
     </div>
 
-    <div class="user-table">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Event Title</th>
-                    <th>Date</th>
-                    <th>Venue</th>
-                    <th>Organization</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($pastEvents as $participation)
-                    @php
-                        $event = $participation->event;
-                    @endphp
-                    <tr>
-                        <td>
-                            <strong>{{ $event->title }}</strong>
-                        </td>
-                        <td>{{ \Carbon\Carbon::parse($event->event_date)->format('M d, Y h:i A') }}</td>
-                        <td>{{ $event->venue }}</td>
-                        <td>
-                            @if($event->organization)
-                                <span class="badge bg-info">{{ $event->organization->name }}</span>
-                            @else
-                                <span class="badge bg-primary">University</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if($participation->status === 'attended')
-                                <span class="status-badge active">
-                                    <i class="bi bi-check-circle"></i> Attended
-                                </span>
-                            @elseif($participation->status === 'absent')
-                                <span class="status-badge inactive">
-                                    <i class="bi bi-x-circle"></i> Absent
-                                </span>
-                            @else
-                                <span class="status-badge">{{ ucfirst($participation->status) }}</span>
-                            @endif
-                        </td>
-                        <td>
-                            <button class="btn-action btn-view" data-bs-toggle="modal" data-bs-target="#eventModal{{ $event->id }}" title="View Details">
-                                <i class="bi bi-eye"></i>
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- Event Details Modal -->
-                    <div class="modal fade" id="eventModal{{ $event->id }}" tabindex="-1">
-                        <div class="modal-dialog">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title">{{ $event->title }}</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
-                                <div class="modal-body">
-                                    <p><strong>Date:</strong> {{ \Carbon\Carbon::parse($event->event_date)->format('F d, Y h:i A') }}</p>
-                                    <p><strong>Venue:</strong> {{ $event->venue }}</p>
-                                    <p><strong>Organization:</strong> 
-                                        @if($event->organization)
-                                            {{ $event->organization->name }}
-                                        @else
-                                            University Event
-                                        @endif
-                                    </p>
-                                    <p><strong>Description:</strong></p>
-                                    <p>{{ $event->description ?? 'No description available.' }}</p>
-                                    <hr>
-                                    <p><strong>Your Participation:</strong></p>
-                                    <p>Registered: {{ $participation->registered_at ? \Carbon\Carbon::parse($participation->registered_at)->format('F d, Y h:i A') : '-' }}</p>
-                                    <p>Status: 
-                                        @if($participation->status === 'attended')
-                                            <span class="badge bg-success">Attended</span>
-                                        @elseif($participation->status === 'absent')
-                                            <span class="badge bg-danger">Absent</span>
-                                        @else
-                                            <span class="badge bg-secondary">{{ ucfirst($participation->status) }}</span>
-                                        @endif
-                                    </p>
-                                    @if($participation->attended_at)
-                                        <p>Attended at: {{ \Carbon\Carbon::parse($participation->attended_at)->format('F d, Y h:i A') }}</p>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
+    <!-- Event History List -->
+    <div class="alumni-history-list">
+        @forelse($pastEvents as $participation)
+            @php
+                $event = $participation->event;
+            @endphp
+            <div class="history-event-card">
+                <div class="history-event-header">
+                    <div class="event-date-indicator">
+                        <span class="date-day">{{ \Carbon\Carbon::parse($event->event_date)->format('d') }}</span>
+                        <span class="date-month">{{ \Carbon\Carbon::parse($event->event_date)->format('M Y') }}</span>
                     </div>
-                @empty
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">No past events found in your history</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+                    <div class="event-main-info">
+                        <h3 class="event-name">{{ $event->title }}</h3>
+                        <p class="event-location">
+                            <i class="bi bi-geo-alt"></i> {{ $event->venue }}
+                            <span class="separator">•</span>
+                            <i class="bi bi-clock"></i> {{ \Carbon\Carbon::parse($event->event_date)->format('h:i A') }}
+                        </p>
+                    </div>
+                    <div class="event-status-indicator">
+                        @if($participation->status === 'attended')
+                            <span class="status-badge-history status-attended">
+                                <i class="bi bi-check-circle-fill"></i> Attended
+                            </span>
+                        @elseif($participation->status === 'absent')
+                            <span class="status-badge-history status-absent">
+                                <i class="bi bi-x-circle-fill"></i> Absent
+                            </span>
+                        @else
+                            <span class="status-badge-history status-other">
+                                {{ ucfirst($participation->status) }}
+                            </span>
+                        @endif
+                    </div>
+                </div>
+                
+                <div class="history-event-body">
+                    <div class="event-org-badge">
+                        @if($event->organization)
+                            <i class="bi bi-building"></i> {{ $event->organization->name }}
+                        @else
+                            <i class="bi bi-globe"></i> University Event
+                        @endif
+                    </div>
+                    <p class="event-brief-desc">{{ Str::limit($event->description ?? 'No description available.', 150) }}</p>
+                    
+                    <div class="event-participation-details">
+                        <span class="participation-info">
+                            <i class="bi bi-calendar-check"></i>
+                            Registered: {{ $participation->registered_at ? \Carbon\Carbon::parse($participation->registered_at)->format('M d, Y') : '-' }}
+                        </span>
+                        @if($participation->attended_at)
+                            <span class="participation-info">
+                                <i class="bi bi-clock-fill"></i>
+                                Attended: {{ \Carbon\Carbon::parse($participation->attended_at)->format('M d, Y h:i A') }}
+                            </span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @empty
+            <div class="empty-state-full">
+                <i class="bi bi-clock-history"></i>
+                <h3>No Event History</h3>
+                <p>You don't have any past events in your history yet</p>
+            </div>
+        @endforelse
+    </div>
 
-        <div class="d-flex justify-content-center mt-4">
+    <!-- Pagination -->
+    @if($pastEvents->hasPages())
+        <div class="alumni-pagination">
             {{ $pastEvents->links() }}
         </div>
-    </div>
+    @endif
 @endsection

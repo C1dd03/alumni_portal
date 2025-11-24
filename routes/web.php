@@ -16,7 +16,7 @@ Route::get('/login', [AuthController::class, 'showLoginForm'])->name('alumni.log
 Route::post('/login', [AuthController::class, 'login'])->name('alumni.login.submit');
 Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('alumni.register');
 Route::post('/register', [AuthController::class, 'register'])->name('alumni.store');
-Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Admin routes
 Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -160,6 +160,10 @@ Route::middleware(['role:alumni'])->prefix('alumni')->name('alumni.')->group(fun
     
     // Announcements
     Route::get('/announcements', [AlumniController::class, 'announcements'])->name('announcements');
+    
+    // Sponsorships
+    Route::get('/sponsorships', [AlumniController::class, 'sponsorships'])->name('sponsorships');
+    Route::post('/sponsorships/{event}', [AlumniController::class, 'storeSponsorship'])->name('sponsorships.store');
     
     // Change Password
     Route::post('/change-password', [AlumniController::class, 'changePassword'])->name('change_password');

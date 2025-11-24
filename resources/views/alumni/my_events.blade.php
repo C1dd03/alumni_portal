@@ -1,15 +1,15 @@
-@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'MY ALUMNI PROFILE'])
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'ALUMNI PORTAL'])
 
 @section('title', 'My Events')
 
 @section('sidebar')
     <a href="{{ route('alumni.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
+        <i class="bi bi-house-door"></i>
         <span>Dashboard</span>
     </a>
     <a href="{{ route('alumni.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Update Profile</span>
+        <i class="bi bi-person"></i>
+        <span>My Profile</span>
     </a>
     <a href="{{ route('alumni.browse_events') }}" class="nav-item">
         <i class="bi bi-calendar-event"></i>
@@ -23,10 +23,15 @@
         <i class="bi bi-clock-history"></i>
         <span>Event History</span>
     </a>
+    <a href="{{ route('alumni.sponsorships') }}" class="nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Sponsorships</span>
+    </a>
     <a href="{{ route('alumni.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
+    <div class="nav-divider"></div>
     <a href="#" class="nav-item" data-logout>
         <i class="bi bi-box-arrow-right"></i>
         <span>Logout</span>
@@ -34,82 +39,98 @@
 @endsection
 
 @section('content')
-    <div class="dashboard-header">
-        <h1><i class="bi bi-calendar-check"></i> My Registered Events</h1>
-        <p class="text-muted mb-0">View and manage your event registrations</p>
+    <!-- Page Header -->
+    <div class="alumni-page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">
+                <i class="bi bi-calendar-check"></i>
+                My Events
+            </h1>
+            <p class="page-subtitle">View and manage your event registrations</p>
+        </div>
     </div>
 
-    <div class="row">
+    <!-- My Events Grid -->
+    <div class="alumni-events-grid">
         @forelse($registeredEvents as $participation)
             @php
                 $event = $participation->event;
                 $isPast = \Carbon\Carbon::parse($event->event_date)->isPast();
             @endphp
-            <div class="col-md-6 mb-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h5 class="card-title mb-0">{{ $event->title }}</h5>
-                            @if($isPast)
-                                <span class="badge bg-secondary">Past Event</span>
-                            @else
-                                <span class="badge bg-success">Upcoming</span>
-                            @endif
-                        </div>
-                        
-                        <p class="text-muted mb-2">
-                            <i class="bi bi-calendar"></i> {{ \Carbon\Carbon::parse($event->event_date)->format('F d, Y h:i A') }}
-                        </p>
-                        <p class="text-muted mb-2">
+            <div class="alumni-my-event-card">
+                <div class="my-event-status">
+                    @if($isPast)
+                        <span class="status-badge badge-past">Past Event</span>
+                    @else
+                        <span class="status-badge badge-upcoming">Upcoming</span>
+                    @endif
+                </div>
+                
+                <div class="my-event-header">
+                    <div class="event-date-box">
+                        <span class="event-date-day">{{ \Carbon\Carbon::parse($event->event_date)->format('d') }}</span>
+                        <span class="event-date-month">{{ \Carbon\Carbon::parse($event->event_date)->format('M') }}</span>
+                    </div>
+                    <div class="event-info">
+                        <h3 class="event-title">{{ $event->title }}</h3>
+                        <p class="event-meta">
+                            <i class="bi bi-clock"></i> {{ \Carbon\Carbon::parse($event->event_date)->format('h:i A') }}
+                            <span class="separator">•</span>
                             <i class="bi bi-geo-alt"></i> {{ $event->venue }}
                         </p>
-                        
-                        @if($event->organization)
-                            <p class="text-muted mb-2">
-                                <i class="bi bi-building"></i> {{ $event->organization->name }}
-                            </p>
-                        @else
-                            <p class="text-muted mb-2">
-                                <i class="bi bi-globe"></i> University Event
-                            </p>
-                        @endif
-                        
-                        <p class="mb-3">{{ Str::limit($event->description, 120) }}</p>
-                        
-                        <hr>
-                        
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <small class="text-muted">
-                                    <i class="bi bi-check-circle"></i> Registered: {{ $participation->registered_at ? \Carbon\Carbon::parse($participation->registered_at)->format('M d, Y') : '-' }}
-                                </small>
-                            </div>
-                            @if(!$isPast)
-                                <form action="{{ route('alumni.events.cancel', $event->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel your registration?')">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        <i class="bi bi-x-circle"></i> Cancel Registration
-                                    </button>
-                                </form>
-                            @endif
-                        </div>
                     </div>
+                </div>
+                
+                <div class="my-event-body">
+                    @if($event->organization)
+                        <p class="event-organizer">
+                            <i class="bi bi-building"></i> {{ $event->organization->name }}
+                        </p>
+                    @else
+                        <p class="event-organizer">
+                            <i class="bi bi-globe"></i> University Event
+                        </p>
+                    @endif
+                    
+                    <p class="event-description">{{ Str::limit($event->description, 120) }}</p>
+                    
+                    <div class="event-registration-info">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Registered on {{ $participation->registered_at ? \Carbon\Carbon::parse($participation->registered_at)->format('M d, Y') : '-' }}</span>
+                    </div>
+                </div>
+                
+                <div class="my-event-footer">
+                    @if(!$isPast)
+                        <form action="{{ route('alumni.events.cancel', $event->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel your registration?')" class="w-100">
+                            @csrf
+                            <button type="submit" class="btn-cancel-registration">
+                                <i class="bi bi-x-circle"></i> Cancel Registration
+                            </button>
+                        </form>
+                    @else
+                        <button class="btn-event-completed" disabled>
+                            <i class="bi bi-check-circle"></i> Event Completed
+                        </button>
+                    @endif
                 </div>
             </div>
         @empty
-            <div class="col-12">
-                <div class="alert alert-info text-center">
-                    <i class="bi bi-info-circle"></i> You haven't registered for any events yet.
-                    <br>
-                    <a href="{{ route('alumni.browse_events') }}" class="btn btn-primary mt-3">
-                        <i class="bi bi-calendar-event"></i> Browse Available Events
-                    </a>
-                </div>
+            <div class="empty-state-full">
+                <i class="bi bi-calendar-x"></i>
+                <h3>No Registered Events</h3>
+                <p>You haven't registered for any events yet</p>
+                <a href="{{ route('alumni.browse_events') }}" class="btn-primary-action mt-3">
+                    <i class="bi bi-calendar-event"></i> Browse Available Events
+                </a>
             </div>
         @endforelse
     </div>
 
-    <div class="d-flex justify-content-center mt-4">
-        {{ $registeredEvents->links() }}
-    </div>
+    <!-- Pagination -->
+    @if($registeredEvents->hasPages())
+        <div class="alumni-pagination">
+            {{ $registeredEvents->links() }}
+        </div>
+    @endif
 @endsection

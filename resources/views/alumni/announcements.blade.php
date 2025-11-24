@@ -1,15 +1,15 @@
-@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'MY ALUMNI PROFILE'])
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'ALUMNI PORTAL'])
 
 @section('title', 'Announcements')
 
 @section('sidebar')
     <a href="{{ route('alumni.dashboard') }}" class="nav-item">
-        <i class="bi bi-speedometer2"></i>
+        <i class="bi bi-house-door"></i>
         <span>Dashboard</span>
     </a>
     <a href="{{ route('alumni.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Update Profile</span>
+        <i class="bi bi-person"></i>
+        <span>My Profile</span>
     </a>
     <a href="{{ route('alumni.browse_events') }}" class="nav-item">
         <i class="bi bi-calendar-event"></i>
@@ -23,10 +23,15 @@
         <i class="bi bi-clock-history"></i>
         <span>Event History</span>
     </a>
+    <a href="{{ route('alumni.sponsorships') }}" class="nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Sponsorships</span>
+    </a>
     <a href="{{ route('alumni.announcements') }}" class="nav-item active">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
+    <div class="nav-divider"></div>
     <a href="#" class="nav-item" data-logout>
         <i class="bi bi-box-arrow-right"></i>
         <span>Logout</span>
@@ -34,34 +39,63 @@
 @endsection
 
 @section('content')
-    <div class="dashboard-header">
-        <h1>Announcements</h1>
-        <p class="text-muted mb-0">View university and organization announcements</p>
+    <!-- Page Header -->
+    <div class="alumni-page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">
+                <i class="bi bi-megaphone"></i>
+                Announcements
+            </h1>
+            <p class="page-subtitle">Stay updated with university and organization announcements</p>
+        </div>
     </div>
 
-    <div class="announcement-list">
+    <!-- Announcements List -->
+    <div class="alumni-announcements-list">
         @forelse($announcements as $announcement)
-            <div class="announcement-item d-flex align-items-start">
-                <i class="bi bi-megaphone me-3 mt-1"></i>
-                <div class="flex-grow-1">
-                    <strong>{{ $announcement->title }}</strong>
-                    <p class="mb-2">{{ $announcement->content }}</p>
-                    <small class="text-muted">
-                        Posted on {{ $announcement->published_at->format('F j, Y') }}
+            <div class="alumni-announcement-card">
+                <div class="announcement-card-header">
+                    <div class="announcement-icon-box">
+                        <i class="bi bi-megaphone-fill"></i>
+                    </div>
+                    <div class="announcement-type-badge">
                         @if($announcement->type === 'global')
-                            • <span class="badge bg-primary">University-wide</span>
+                            <span class="type-badge badge-university">
+                                <i class="bi bi-globe"></i> University-wide
+                            </span>
                         @else
-                            • <span class="badge bg-info">{{ $announcement->organization->name ?? 'Organization' }}</span>
+                            <span class="type-badge badge-organization">
+                                <i class="bi bi-building"></i> {{ $announcement->organization->name ?? 'Organization' }}
+                            </span>
                         @endif
-                    </small>
+                    </div>
+                </div>
+                
+                <div class="announcement-card-body">
+                    <h3 class="announcement-card-title">{{ $announcement->title }}</h3>
+                    <p class="announcement-card-content">{{ $announcement->content }}</p>
+                    
+                    <div class="announcement-card-footer">
+                        <span class="announcement-date">
+                            <i class="bi bi-calendar3"></i>
+                            Posted on {{ $announcement->published_at->format('F j, Y') }}
+                        </span>
+                    </div>
                 </div>
             </div>
         @empty
-            <p class="text-center text-muted">No announcements at this time</p>
+            <div class="empty-state-full">
+                <i class="bi bi-megaphone"></i>
+                <h3>No Announcements</h3>
+                <p>There are no announcements at this time. Check back later!</p>
+            </div>
         @endforelse
     </div>
 
-    <div class="d-flex justify-content-center mt-4">
-        {{ $announcements->links() }}
-    </div>
+    <!-- Pagination -->
+    @if($announcements->hasPages())
+        <div class="alumni-pagination">
+            {{ $announcements->links() }}
+        </div>
+    @endif
 @endsection

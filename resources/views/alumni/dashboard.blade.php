@@ -1,15 +1,15 @@
-@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'MY ALUMNI PROFILE'])
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-person-circle', 'sidebarTitle' => 'ALUMNI PORTAL'])
 
 @section('title', 'Alumni Dashboard')
 
 @section('sidebar')
-    <a href="#" class="nav-item active" data-page="dashboard">
-        <i class="bi bi-speedometer2"></i>
+    <a href="{{ route('alumni.dashboard') }}" class="nav-item active">
+        <i class="bi bi-house-door"></i>
         <span>Dashboard</span>
     </a>
     <a href="{{ route('alumni.profile') }}" class="nav-item">
-        <i class="bi bi-person-circle"></i>
-        <span>Update Profile</span>
+        <i class="bi bi-person"></i>
+        <span>My Profile</span>
     </a>
     <a href="{{ route('alumni.browse_events') }}" class="nav-item">
         <i class="bi bi-calendar-event"></i>
@@ -23,10 +23,15 @@
         <i class="bi bi-clock-history"></i>
         <span>Event History</span>
     </a>
+    <a href="{{ route('alumni.sponsorships') }}" class="nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Sponsorships</span>
+    </a>
     <a href="{{ route('alumni.announcements') }}" class="nav-item">
         <i class="bi bi-megaphone"></i>
         <span>Announcements</span>
     </a>
+    <div class="nav-divider"></div>
     <a href="#" class="nav-item" data-logout>
         <i class="bi bi-box-arrow-right"></i>
         <span>Logout</span>
@@ -34,87 +39,168 @@
 @endsection
 
 @section('content')
-    <div id="dashboard" class="page-section active">
-        <div class="dashboard-header">
-            <h1>Dashboard</h1>
-            <p class="text-muted mb-0">Welcome back, {{ Auth::user()->full_name }}!</p>
+    <!-- Welcome Header -->
+    <div class="alumni-welcome-header">
+        <div class="welcome-content">
+            <h1 class="welcome-title">Welcome back, {{ Auth::user()->full_name }}! 👋</h1>
+            <p class="welcome-subtitle">Here's what's happening with your alumni activities</p>
         </div>
+    </div>
 
-        <div class="role-card">
-            <h2>Role Summary</h2>
-            <p>The Alumni User is the main system participant. They maintain their personal records and engage with university and organization activities. Alumni can register, update their profile, join events, read announcements, and receive communications—but cannot create administrative content.</p>
-            <p class="mt-3"><strong>Key Capabilities:</strong> Account registration & login, profile management, event participation, event history, announcements & communication, and security features.</p>
-        </div>
-
-        <div class="row">
-            <div class="col-md-3">
-                <div class="stats-card">
-                    <h3>{{ $stats['total_events'] ?? 0 }}</h3>
-                    <p class="text-muted mb-0">Total Registered Events</p>
-                    <small class="text-muted">This Year</small>
-                </div>
+    <!-- Quick Stats Grid -->
+    <div class="alumni-stats-grid">
+        <div class="alumni-stat-card">
+            <div class="stat-icon stat-icon-blue">
+                <i class="bi bi-calendar-check"></i>
             </div>
-            <div class="col-md-3">
-                <div class="stats-card">
-                    <h3>{{ $stats['organizations_following'] ?? 0 }}</h3>
-                    <p class="text-muted mb-0">Organizations You Follow</p>
-                    <small class="text-muted">Active</small>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-card">
-                    <h3>{{ $stats['profile_completion'] ?? 0 }}%</h3>
-                    <p class="text-muted mb-0">Profile Completion Rate</p>
-                    <small class="text-muted">Updated</small>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-card">
-                    <h3>{{ $stats['unread_announcements'] ?? 0 }}</h3>
-                    <p class="text-muted mb-0">Unread Announcements</p>
-                    <small class="text-muted">New</small>
-                </div>
+            <div class="stat-content">
+                <h3 class="stat-number">{{ $stats['total_events'] ?? 0 }}</h3>
+                <p class="stat-label">Registered Events</p>
+                <span class="stat-badge">This Year</span>
             </div>
         </div>
 
-        <!-- Upcoming Events -->
-        <div class="event-list">
-            <h3 class="mb-4">Upcoming Events</h3>
-            @forelse($upcomingEvents as $event)
-                <div class="event-item d-flex align-items-center">
+        <div class="alumni-stat-card">
+            <div class="stat-icon stat-icon-purple">
+                <i class="bi bi-building"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-number">{{ $stats['organizations_following'] ?? 0 }}</h3>
+                <p class="stat-label">Organizations</p>
+                <span class="stat-badge">Following</span>
+            </div>
+        </div>
+
+        <div class="alumni-stat-card">
+            <div class="stat-icon stat-icon-green">
+                <i class="bi bi-person-check"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-number">{{ $stats['profile_completion'] ?? 0 }}%</h3>
+                <p class="stat-label">Profile Complete</p>
+                <span class="stat-badge">Updated</span>
+            </div>
+        </div>
+
+        <div class="alumni-stat-card">
+            <div class="stat-icon stat-icon-orange">
+                <i class="bi bi-bell"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-number">{{ $stats['unread_announcements'] ?? 0 }}</h3>
+                <p class="stat-label">Announcements</p>
+                <span class="stat-badge">Unread</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="alumni-content-grid">
+        <!-- Upcoming Events Section -->
+        <div class="alumni-section-card">
+            <div class="section-header">
+                <h2 class="section-title">
                     <i class="bi bi-calendar-event"></i>
-                    <div class="ms-3 flex-grow-1">
-                        <strong>{{ $event->title }}</strong>
-                        <p class="text-muted mb-0">{{ $event->event_date->format('F j, Y') }} - {{ $event->venue }}</p>
+                    Upcoming Events
+                </h2>
+                <a href="{{ route('alumni.browse_events') }}" class="section-link">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="section-content">
+                @forelse($upcomingEvents as $event)
+                    <div class="alumni-event-item">
+                        <div class="event-date-badge">
+                            <span class="event-day">{{ $event->event_date->format('d') }}</span>
+                            <span class="event-month">{{ $event->event_date->format('M') }}</span>
+                        </div>
+                        <div class="event-details">
+                            <h4 class="event-title">{{ $event->title }}</h4>
+                            <p class="event-meta">
+                                <i class="bi bi-geo-alt"></i> {{ $event->venue }}
+                            </p>
+                        </div>
+                        <a href="{{ route('alumni.browse_events') }}" class="event-action-btn">
+                            <i class="bi bi-arrow-right-circle"></i>
+                        </a>
                     </div>
-                    <a href="{{ route('alumni.browse_events') }}" class="btn btn-sm btn-primary ms-auto">View Details</a>
-                </div>
-            @empty
-                <p class="text-muted">No upcoming events at this time.</p>
-            @endforelse
+                @empty
+                    <div class="empty-state">
+                        <i class="bi bi-calendar-x"></i>
+                        <p>No upcoming events at this time</p>
+                    </div>
+                @endforelse
+            </div>
         </div>
 
-        <!-- Latest Announcements -->
-        <div class="announcement-list mt-4">
-            <h3 class="mb-4">Latest Announcements</h3>
-            @forelse($announcements as $announcement)
-                <div class="announcement-item d-flex align-items-center justify-content-between gap-3">
+        <!-- Latest Announcements Section -->
+        <div class="alumni-section-card">
+            <div class="section-header">
+                <h2 class="section-title">
                     <i class="bi bi-megaphone"></i>
-                    <div class="flex-grow-1 ms-3">
-                        <strong>{{ $announcement->title }}</strong>
-                        <p class="text-muted mb-0">Posted on {{ $announcement->published_at->format('F j, Y') }}</p>
+                    Latest Announcements
+                </h2>
+                <a href="{{ route('alumni.announcements') }}" class="section-link">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="section-content">
+                @forelse($announcements as $announcement)
+                    <div class="alumni-announcement-item">
+                        <div class="announcement-icon">
+                            <i class="bi bi-megaphone-fill"></i>
+                        </div>
+                        <div class="announcement-details">
+                            <h4 class="announcement-title">{{ $announcement->title }}</h4>
+                            <p class="announcement-meta">
+                                {{ $announcement->published_at->format('M d, Y') }}
+                                @if($announcement->type === 'global')
+                                    <span class="announcement-badge badge-global">University</span>
+                                @else
+                                    <span class="announcement-badge badge-org">{{ $announcement->organization->name ?? 'Organization' }}</span>
+                                @endif
+                            </p>
+                        </div>
                     </div>
-                    <a href="{{ route('alumni.announcements') }}" class="btn btn-sm btn-info">View</a>
-                </div>
-            @empty
-                <p class="text-muted">No announcements at this time.</p>
-            @endforelse
+                @empty
+                    <div class="empty-state">
+                        <i class="bi bi-megaphone-fill"></i>
+                        <p>No announcements at this time</p>
+                    </div>
+                @endforelse
+            </div>
         </div>
+    </div>
 
-        <div class="cta-card mt-4">
-            <h2>PROFILE MANAGEMENT</h2>
-            <p>Update your personal data, employment details, achievements, and maintain up-to-date records</p>
-            <a href="{{ route('alumni.profile') }}" class="btn btn-cta">Edit Profile</a>
-        </div>
+    <!-- Quick Actions -->
+    <div class="alumni-quick-actions">
+        <a href="{{ route('alumni.profile') }}" class="quick-action-card">
+            <div class="action-icon">
+                <i class="bi bi-person-circle"></i>
+            </div>
+            <div class="action-content">
+                <h3>Update Profile</h3>
+                <p>Manage your personal information</p>
+            </div>
+            <i class="bi bi-chevron-right"></i>
+        </a>
+
+        <a href="{{ route('alumni.sponsorships') }}" class="quick-action-card">
+            <div class="action-icon">
+                <i class="bi bi-gift"></i>
+            </div>
+            <div class="action-content">
+                <h3>Sponsor Events</h3>
+                <p>Support university & organization events</p>
+            </div>
+            <i class="bi bi-chevron-right"></i>
+        </a>
+
+        <a href="{{ route('alumni.event_history') }}" class="quick-action-card">
+            <div class="action-icon">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div class="action-content">
+                <h3>Event History</h3>
+                <p>View your past event participation</p>
+            </div>
+            <i class="bi bi-chevron-right"></i>
+        </a>
     </div>
 @endsection

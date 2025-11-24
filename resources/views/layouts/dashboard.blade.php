@@ -12,6 +12,7 @@
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/alumni-styles.css') }}">
     
     @stack('styles')
 </head>
@@ -48,8 +49,7 @@
     </div>
 
     <!-- Logout Form -->
-    <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
-        @csrf
+    <form id="logout-form" action="{{ route('logout') }}" method="GET" style="display: none;">
     </form>
 
     <!-- Bootstrap JS -->
