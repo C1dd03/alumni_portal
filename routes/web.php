@@ -126,8 +126,11 @@ Route::middleware(['role:sub_admin'])->prefix('subadmin')->name('subadmin.')->gr
     Route::put('/announcements/{id}', [SubAdminController::class, 'editAnnouncement'])->name('announcements.edit');
     Route::delete('/announcements/{id}', [SubAdminController::class, 'deleteAnnouncement'])->name('announcements.delete');
     
-    // Reports
+    // Reports & Analytics
     Route::get('/reports', [SubAdminController::class, 'reports'])->name('reports');
+    Route::get('/reports/attendance', [SubAdminController::class, 'attendanceReports'])->name('reports.attendance');
+    Route::get('/reports/participation', [SubAdminController::class, 'participationAnalytics'])->name('reports.participation');
+    Route::get('/reports/sponsorships', [SubAdminController::class, 'sponsorshipReports'])->name('reports.sponsorships');
     Route::post('/reports/export', [SubAdminController::class, 'exportReport'])->name('reports.export');
     
     // Sponsorships

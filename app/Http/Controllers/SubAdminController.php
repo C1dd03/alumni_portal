@@ -521,35 +521,325 @@ class SubAdminController extends Controller
         return back()->with('success', 'Announcement deleted successfully.');
     }
 
-    // Reports
+    // Reports & Analytics Module
     public function reports()
     {
         $organization = Auth::user()->organization;
         
-        $memberStats = [
-            'total' => $organization->members()->count(),
-            'active' => $organization->members()->where('status', 'active')->count(),
-            'by_course' => $organization->members()
-                ->selectRaw('course, count(*) as count')
-                ->groupBy('course')
-                ->get(),
-            'by_batch' => $organization->members()
-                ->selectRaw('batch_year, count(*) as count')
-                ->groupBy('batch_year')
-                ->orderBy('batch_year', 'desc')
-                ->get(),
-        ];
+        return view('subadmin.reports.index', compact('organization'));
+    }
 
-        $eventStats = [
-            'total' => $organization->events()->count(),
-            'upcoming' => $organization->events()->where('event_date', '>', now())->count(),
-            'completed' => $organization->events()->where('event_date', '<', now())->count(),
-            'total_participants' => EventParticipant::whereHas('event', function($q) use ($organization) {
-                $q->where('organization_id', $organization->id);
-            })->count(),
+    // Event Attendance Reports
+    public function attendanceReports(Request $request)
+    {
+        $organization = Auth::user()->organization;
+        
+        // Build query with filters
+        $query = $organization->events()->with(['participants.user']);
+        
+        // Date range filter
+        if ($request->filled('start_date')) {
+            $query->where('event_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->where('event_date', '<=', $request->end_date);
+        }
+        
+        // Event type filter
+        if ($request->filled('event_type')) {
+            $query->where('type', $request->event_type);
+        }
+        
+        // Event filter
+        if ($request->filled('event_id')) {
+            $query->where('id', $request->event_id);
+        }
+        
+        $events = $query->latest('event_date')->get();
+        
+        // Calculate attendance statistics
+        $totalRegistered = 0;
+        $totalAttended = 0;
+        $totalAbsent = 0;
+        $totalLate = 0;
+        
+        $attendanceData = [];
+        foreach ($events as $event) {
+            $registered = $event->participants->count();
+            $attended = $event->participants->where('status', 'attended')->count();
+            $absent = $event->participants->where('status', 'absent')->count();
+            $late = $event->participants->where('status', 'late')->count();
+            
+            $totalRegistered += $registered;
+            $totalAttended += $attended;
+            $totalAbsent += $absent;
+            $totalLate += $late;
+            
+            $attendanceData[] = [
+                'event' => $event,
+                'registered' => $registered,
+                'attended' => $attended,
+                'absent' => $absent,
+                'late' => $late,
+                'rate' => $registered > 0 ? round(($attended / $registered) * 100, 2) : 0,
+            ];
+        }
+        
+        $summary = [
+            'total_events' => $events->count(),
+            'total_registered' => $totalRegistered,
+            'total_attended' => $totalAttended,
+            'total_absent' => $totalAbsent,
+            'total_late' => $totalLate,
+            'average_attendance_rate' => $totalRegistered > 0 ? round(($totalAttended / $totalRegistered) * 100, 2) : 0,
         ];
         
-        return view('subadmin.reports', compact('organization', 'memberStats', 'eventStats'));
+        // Chart data for pie chart
+        $chartData = [
+            'labels' => ['Attended', 'Absent', 'Late'],
+            'data' => [$totalAttended, $totalAbsent, $totalLate],
+        ];
+        
+        // Get all events for filter dropdown
+        $allEvents = $organization->events()->orderBy('event_date', 'desc')->get();
+        
+        return view('subadmin.reports.attendance', compact(
+            'organization', 'attendanceData', 'summary', 'chartData', 'allEvents'
+        ));
+    }
+
+    // Participation Analytics
+    public function participationAnalytics(Request $request)
+    {
+        $organization = Auth::user()->organization;
+        
+        // Date range filter (default: last 6 months)
+        $startDate = $request->filled('start_date') ? $request->start_date : now()->subMonths(6)->format('Y-m-d');
+        $endDate = $request->filled('end_date') ? $request->end_date : now()->format('Y-m-d');
+        
+        // Get events within date range
+        $events = $organization->events()
+            ->whereBetween('event_date', [$startDate, $endDate])
+            ->with('participants')
+            ->get();
+        
+        // Overall participation rate
+        $totalMembers = $organization->members()->where('role', 'alumni')->count();
+        $activeParticipants = EventParticipant::whereHas('event', function($q) use ($organization, $startDate, $endDate) {
+            $q->where('organization_id', $organization->id)
+              ->whereBetween('event_date', [$startDate, $endDate]);
+        })->distinct('user_id')->count('user_id');
+        
+        $participationRate = $totalMembers > 0 ? round(($activeParticipants / $totalMembers) * 100, 2) : 0;
+        
+        // Event comparison data
+        $eventComparison = [];
+        foreach ($events->take(10) as $event) {
+            $eventComparison[] = [
+                'name' => $event->title,
+                'registered' => $event->participants->count(),
+                'attended' => $event->participants->where('status', 'attended')->count(),
+            ];
+        }
+        
+        // Monthly trends
+        $monthlyTrends = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $monthStart = $month->copy()->startOfMonth();
+            $monthEnd = $month->copy()->endOfMonth();
+            
+            $monthEvents = $organization->events()
+                ->whereBetween('event_date', [$monthStart, $monthEnd])
+                ->count();
+            
+            $monthParticipants = EventParticipant::whereHas('event', function($q) use ($organization, $monthStart, $monthEnd) {
+                $q->where('organization_id', $organization->id)
+                  ->whereBetween('event_date', [$monthStart, $monthEnd]);
+            })->count();
+            
+            $monthlyTrends[] = [
+                'month' => $month->format('M Y'),
+                'events' => $monthEvents,
+                'participants' => $monthParticipants,
+            ];
+        }
+        
+        // Batch-level participation
+        $batchParticipation = [];
+        $batches = $organization->members()->where('role', 'alumni')
+            ->distinct()->pluck('batch_year')->filter()->sort()->values();
+        
+        foreach ($batches as $batch) {
+            $batchMembers = $organization->members()->where('batch_year', $batch)->pluck('id');
+            $batchParticipants = EventParticipant::whereHas('event', function($q) use ($organization, $startDate, $endDate) {
+                $q->where('organization_id', $organization->id)
+                  ->whereBetween('event_date', [$startDate, $endDate]);
+            })->whereIn('user_id', $batchMembers)->distinct('user_id')->count('user_id');
+            
+            $batchParticipation[] = [
+                'batch' => $batch,
+                'total' => $batchMembers->count(),
+                'active' => $batchParticipants,
+                'rate' => $batchMembers->count() > 0 ? round(($batchParticipants / $batchMembers->count()) * 100, 2) : 0,
+            ];
+        }
+        
+        // Auto-generated insights
+        $insights = $this->generateParticipationInsights(
+            $participationRate, 
+            $eventComparison, 
+            $monthlyTrends, 
+            $batchParticipation
+        );
+        
+        $summary = [
+            'total_members' => $totalMembers,
+            'active_participants' => $activeParticipants,
+            'participation_rate' => $participationRate,
+            'total_events' => $events->count(),
+        ];
+        
+        return view('subadmin.reports.participation', compact(
+            'organization', 'summary', 'eventComparison', 'monthlyTrends', 
+            'batchParticipation', 'insights', 'startDate', 'endDate'
+        ));
+    }
+
+    private function generateParticipationInsights($participationRate, $eventComparison, $monthlyTrends, $batchParticipation)
+    {
+        $insights = [];
+        
+        // Overall participation insight
+        if ($participationRate >= 75) {
+            $insights[] = ['type' => 'success', 'message' => 'Excellent participation rate! Your organization has strong member engagement.'];
+        } elseif ($participationRate >= 50) {
+            $insights[] = ['type' => 'info', 'message' => 'Good participation rate. Consider targeted campaigns to increase engagement further.'];
+        } else {
+            $insights[] = ['type' => 'warning', 'message' => 'Participation rate needs improvement. Consider more engaging events or better promotion.'];
+        }
+        
+        // Event comparison insight
+        if (!empty($eventComparison)) {
+            $bestEvent = collect($eventComparison)->sortByDesc('attended')->first();
+            if ($bestEvent && $bestEvent['attended'] > 0) {
+                $insights[] = ['type' => 'info', 'message' => "Most successful event: '{$bestEvent['name']}' with {$bestEvent['attended']} attendees."];
+            }
+        }
+        
+        // Monthly trend insight
+        if (count($monthlyTrends) >= 2) {
+            $lastMonth = $monthlyTrends[count($monthlyTrends) - 1];
+            $prevMonth = $monthlyTrends[count($monthlyTrends) - 2];
+            
+            if ($lastMonth['participants'] > $prevMonth['participants']) {
+                $increase = $lastMonth['participants'] - $prevMonth['participants'];
+                $insights[] = ['type' => 'success', 'message' => "Participation increased by {$increase} in the last month!"];
+            } elseif ($lastMonth['participants'] < $prevMonth['participants']) {
+                $insights[] = ['type' => 'warning', 'message' => 'Participation declined in the last month. Consider reviewing event strategies.'];
+            }
+        }
+        
+        // Batch participation insight
+        if (!empty($batchParticipation)) {
+            $topBatch = collect($batchParticipation)->sortByDesc('rate')->first();
+            if ($topBatch && $topBatch['rate'] > 0) {
+                $insights[] = ['type' => 'info', 'message' => "Batch {$topBatch['batch']} shows the highest engagement at {$topBatch['rate']}%."];
+            }
+        }
+        
+        return $insights;
+    }
+
+    // Sponsorship/Donation Reports
+    public function sponsorshipReports(Request $request)
+    {
+        $organization = Auth::user()->organization;
+        
+        // Date range filter
+        $query = EventSponsorship::whereHas('event', function($q) use ($organization) {
+            $q->where('organization_id', $organization->id);
+        })->with(['event', 'user']);
+        
+        if ($request->filled('start_date')) {
+            $query->whereHas('event', function($q) use ($request) {
+                $q->where('event_date', '>=', $request->start_date);
+            });
+        }
+        if ($request->filled('end_date')) {
+            $query->whereHas('event', function($q) use ($request) {
+                $q->where('event_date', '<=', $request->end_date);
+            });
+        }
+        
+        // Event filter
+        if ($request->filled('event_id')) {
+            $query->where('event_id', $request->event_id);
+        }
+        
+        // Status filter
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        
+        $sponsorships = $query->latest()->get();
+        
+        // Calculate statistics
+        $totalAmount = $sponsorships->where('status', 'confirmed')->sum('amount');
+        $totalSponsors = $sponsorships->where('status', 'confirmed')->count();
+        $pendingAmount = $sponsorships->where('status', 'pending')->sum('amount');
+        $qrDonations = $sponsorships->where('type', 'qr_code')->where('status', 'confirmed')->sum('amount');
+        $cashDonations = $sponsorships->where('type', 'cash')->where('status', 'confirmed')->sum('amount');
+        
+        $summary = [
+            'total_amount' => $totalAmount,
+            'total_sponsors' => $totalSponsors,
+            'pending_amount' => $pendingAmount,
+            'qr_donations' => $qrDonations,
+            'cash_donations' => $cashDonations,
+            'average_donation' => $totalSponsors > 0 ? round($totalAmount / $totalSponsors, 2) : 0,
+        ];
+        
+        // Chart data
+        $chartData = [
+            'donation_types' => [
+                'labels' => ['QR Code', 'Cash'],
+                'data' => [$qrDonations, $cashDonations],
+            ],
+            'status_breakdown' => [
+                'labels' => ['Confirmed', 'Pending', 'Cancelled'],
+                'data' => [
+                    $sponsorships->where('status', 'confirmed')->count(),
+                    $sponsorships->where('status', 'pending')->count(),
+                    $sponsorships->where('status', 'cancelled')->count(),
+                ],
+            ],
+        ];
+        
+        // Monthly trends
+        $monthlyTrends = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $monthStart = $month->copy()->startOfMonth();
+            $monthEnd = $month->copy()->endOfMonth();
+            
+            $monthAmount = EventSponsorship::whereHas('event', function($q) use ($organization, $monthStart, $monthEnd) {
+                $q->where('organization_id', $organization->id)
+                  ->whereBetween('event_date', [$monthStart, $monthEnd]);
+            })->where('status', 'confirmed')->sum('amount');
+            
+            $monthlyTrends[] = [
+                'month' => $month->format('M Y'),
+                'amount' => $monthAmount,
+            ];
+        }
+        
+        // Get all events for filter dropdown
+        $allEvents = $organization->events()->orderBy('event_date', 'desc')->get();
+        
+        return view('subadmin.reports.sponsorships', compact(
+            'organization', 'sponsorships', 'summary', 'chartData', 'monthlyTrends', 'allEvents'
+        ));
     }
 
     public function exportReport(Request $request)
@@ -561,23 +851,23 @@ class SubAdminController extends Controller
         ActivityLog::log('export_report', "Exported {$type} report in {$format} format");
 
         if ($format === 'csv') {
-            return $this->exportCSV($type, $organization);
+            return $this->exportCSV($type, $organization, $request);
         } elseif ($format === 'pdf') {
-            return $this->exportPDF($type, $organization);
+            return $this->exportPDF($type, $organization, $request);
         }
         
         return back()->with('error', 'Export format not supported yet.');
     }
 
-    private function exportCSV($type, $organization)
+    private function exportCSV($type, $organization, $request)
     {
-        $filename = $organization->name . '_{$type}_report_' . date('Y-m-d') . '.csv';
+        $filename = str_replace(' ', '_', $organization->name) . "_{$type}_report_" . date('Y-m-d') . '.csv';
         $headers = [
             'Content-Type' => 'text/csv',
             'Content-Disposition' => "attachment; filename={$filename}",
         ];
 
-        $callback = function() use ($type, $organization) {
+        $callback = function() use ($type, $organization, $request) {
             $file = fopen('php://output', 'w');
             
             if ($type === 'members') {
@@ -605,6 +895,42 @@ class SubAdminController extends Controller
                         $event->participants_count,
                     ]);
                 }
+            } elseif ($type === 'attendance') {
+                fputcsv($file, ['Event', 'Date', 'Registered', 'Attended', 'Absent', 'Late', 'Attendance Rate']);
+                $events = $organization->events()->with('participants')->get();
+                foreach ($events as $event) {
+                    $registered = $event->participants->count();
+                    $attended = $event->participants->where('status', 'attended')->count();
+                    $absent = $event->participants->where('status', 'absent')->count();
+                    $late = $event->participants->where('status', 'late')->count();
+                    $rate = $registered > 0 ? round(($attended / $registered) * 100, 2) : 0;
+                    
+                    fputcsv($file, [
+                        $event->title,
+                        $event->event_date->format('Y-m-d'),
+                        $registered,
+                        $attended,
+                        $absent,
+                        $late,
+                        $rate . '%',
+                    ]);
+                }
+            } elseif ($type === 'sponsorships') {
+                fputcsv($file, ['Event', 'Sponsor', 'Amount', 'Type', 'Status', 'Date']);
+                $sponsorships = EventSponsorship::whereHas('event', function($q) use ($organization) {
+                    $q->where('organization_id', $organization->id);
+                })->with(['event', 'user'])->get();
+                
+                foreach ($sponsorships as $sponsorship) {
+                    fputcsv($file, [
+                        $sponsorship->event->title,
+                        $sponsorship->user->name ?? 'Anonymous',
+                        $sponsorship->amount,
+                        ucfirst($sponsorship->type),
+                        ucfirst($sponsorship->status),
+                        $sponsorship->created_at->format('Y-m-d'),
+                    ]);
+                }
             }
             
             fclose($file);
@@ -613,7 +939,7 @@ class SubAdminController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    private function exportPDF($type, $organization)
+    private function exportPDF($type, $organization, $request)
     {
         $filename = str_replace(' ', '_', $organization->name) . "_{$type}_report_" . date('Y-m-d') . '.pdf';
         
@@ -623,6 +949,41 @@ class SubAdminController extends Controller
         } elseif ($type === 'events') {
             $events = $organization->events()->withCount('participants')->get();
             $html = view('subadmin.reports.events_pdf', compact('events', 'organization'))->render();
+        } elseif ($type === 'attendance') {
+            // Get attendance data
+            $events = $organization->events()->with('participants')->get();
+            $attendanceData = [];
+            $totalRegistered = 0;
+            $totalAttended = 0;
+            
+            foreach ($events as $event) {
+                $registered = $event->participants->count();
+                $attended = $event->participants->where('status', 'attended')->count();
+                $absent = $event->participants->where('status', 'absent')->count();
+                $late = $event->participants->where('status', 'late')->count();
+                
+                $totalRegistered += $registered;
+                $totalAttended += $attended;
+                
+                $attendanceData[] = [
+                    'event' => $event,
+                    'registered' => $registered,
+                    'attended' => $attended,
+                    'absent' => $absent,
+                    'late' => $late,
+                    'rate' => $registered > 0 ? round(($attended / $registered) * 100, 2) : 0,
+                ];
+            }
+            
+            $summary = [
+                'total_events' => $events->count(),
+                'total_registered' => $totalRegistered,
+                'total_attended' => $totalAttended,
+                'average_rate' => $totalRegistered > 0 ? round(($totalAttended / $totalRegistered) * 100, 2) : 0,
+            ];
+            
+            $filters = $request->only(['start_date', 'end_date', 'event_type']);
+            $html = view('subadmin.reports.attendance_pdf', compact('attendanceData', 'summary', 'organization', 'filters'))->render();
         } elseif ($type === 'sponsorships') {
             $sponsorships = EventSponsorship::whereHas('event', function($q) use ($organization) {
                 $q->where('organization_id', $organization->id);
@@ -635,7 +996,8 @@ class SubAdminController extends Controller
                 'cash_donations' => $sponsorships->where('type', 'cash')->where('status', 'confirmed')->sum('amount'),
             ];
             
-            $html = view('subadmin.reports.sponsorships_pdf', compact('sponsorships', 'stats', 'organization'))->render();
+            $filters = $request->only(['start_date', 'end_date', 'status']);
+            $html = view('subadmin.reports.sponsorships_pdf', compact('sponsorships', 'stats', 'organization', 'filters'))->render();
         } else {
             return back()->with('error', 'Invalid report type.');
         }
