@@ -103,8 +103,8 @@
                                 <input type="text" class="form-control" id="venue" name="venue" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label for="event_time" class="form-label">Time</label>
-                                <input type="text" class="form-control" id="event_time" name="event_time" placeholder="e.g., 9:00 AM - 5:00 PM">
+                                <label for="event_time" class="form-label">Time (HH:MM)</label>
+                                <input type="time" class="form-control" id="event_time" name="event_time" placeholder="e.g., 09:00">
                             </div>
                         </div>
                         <div class="row">
