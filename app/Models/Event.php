@@ -12,6 +12,7 @@ class Event extends Model
         'venue',
         'event_date',
         'event_end_date',
+        'event_time',
         'type',
         'status',
         'organization_id',

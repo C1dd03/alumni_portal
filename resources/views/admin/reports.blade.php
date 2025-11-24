@@ -111,7 +111,9 @@
                     <small class="text-muted">Track user participation trends</small>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" onclick="alert('Engagement analytics are displayed in the main reports view')">View Analytics</button>
+                    <a href="{{ route('admin.analytics') }}" class="btn btn-primary">
+                        <i class="bi bi-graph-up-arrow"></i> View Analytics
+                    </a>
                 </div>
             </div>
         </div>

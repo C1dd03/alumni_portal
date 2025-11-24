@@ -897,4 +897,231 @@ class AdminController extends Controller
         
         return back()->with('success', 'Password changed successfully.');
     }
+
+    // Analytics Dashboard
+    public function analytics()
+    {
+        // Event Engagement Overview
+        $totalEvents = Event::count();
+        $totalAttendees = EventParticipant::where('status', 'attended')->count();
+        $avgAttendeesPerEvent = $totalEvents > 0 ? round($totalAttendees / $totalEvents, 2) : 0;
+        
+        // Most and Least Active Organizations
+        $organizationEngagement = Organization::withCount([
+            'events',
+            'members'
+        ])->get();
+        
+        $mostActiveOrg = $organizationEngagement->sortByDesc('events_count')->first();
+        $leastActiveOrg = $organizationEngagement->sortBy('events_count')->first();
+        
+        // Peak Engagement by Month
+        $monthlyEngagement = EventParticipant::selectRaw('MONTH(created_at) as month, COUNT(*) as count')
+            ->whereYear('created_at', date('Y'))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get()
+            ->pluck('count', 'month')
+            ->toArray();
+        
+        // Fill missing months with 0
+        $peakEngagementByMonth = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $peakEngagementByMonth[] = $monthlyEngagement[$i] ?? 0;
+        }
+        
+        // Participation Trends - Monthly Attendance
+        $participationTrends = EventParticipant::selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month, COUNT(*) as count')
+            ->where('created_at', '>=', now()->subMonths(12))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get();
+        
+        // Engagement by Event Type
+        $engagementByType = Event::selectRaw('type, COUNT(*) as count')
+            ->groupBy('type')
+            ->get();
+        
+        // Organization Engagement Levels
+        $orgEngagementLevels = Organization::withCount('events')
+            ->orderByDesc('events_count')
+            ->take(10)
+            ->get();
+        
+        // User Segment Engagement
+        $userSegmentEngagement = EventParticipant::join('users', 'event_participants.user_id', '=', 'users.id')
+            ->selectRaw('users.role, COUNT(*) as count')
+            ->groupBy('users.role')
+            ->get();
+        
+        $totalParticipations = $userSegmentEngagement->sum('count');
+        $userSegmentPercentages = $userSegmentEngagement->mapWithKeys(function ($item) use ($totalParticipations) {
+            $percentage = $totalParticipations > 0 ? round(($item->count / $totalParticipations) * 100, 2) : 0;
+            return [$item->role => ['count' => $item->count, 'percentage' => $percentage]];
+        });
+        
+        // Top Performing Events
+        $topEvents = Event::withCount([
+            'participants' => function ($query) {
+                $query->where('status', 'attended');
+            }
+        ])
+        ->with(['organization', 'sponsorships'])
+        ->orderByDesc('participants_count')
+        ->take(10)
+        ->get()
+        ->map(function ($event) {
+            return [
+                'id' => $event->id,
+                'name' => $event->title,
+                'organization' => $event->organization->name ?? 'N/A',
+                'attendees' => $event->participants_count,
+                'sponsors' => $event->sponsorships->count(),
+                'status' => $event->status,
+            ];
+        });
+        
+        // Low Engagement Events
+        $lowEngagementEvents = Event::withCount([
+            'participants' => function ($query) {
+                $query->where('status', 'attended');
+            }
+        ])
+        ->having('participants_count', '<', 10)
+        ->orderBy('participants_count')
+        ->take(10)
+        ->get();
+        
+        // Sponsorship Engagement Analytics
+        $totalSponsorship = EventSponsorship::where('status', 'confirmed')->sum('amount');
+        $mostSponsoredEvent = Event::withSum('sponsorships', 'amount')
+            ->orderByDesc('sponsorships_sum_amount')
+            ->first();
+        
+        $topSponsors = EventSponsorship::selectRaw('sponsor_name, COUNT(*) as count, SUM(amount) as total')
+            ->where('status', 'confirmed')
+            ->groupBy('sponsor_name')
+            ->orderByDesc('total')
+            ->take(5)
+            ->get();
+        
+        $qrVsCashSponsorship = [
+            'qr' => EventSponsorship::where('type', 'qr_code')->where('status', 'confirmed')->sum('amount'),
+            'cash' => EventSponsorship::where('type', 'cash')->where('status', 'confirmed')->sum('amount'),
+        ];
+        
+        // Sponsorship Trend per Month
+        $sponsorshipTrend = EventSponsorship::selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month, SUM(amount) as total')
+            ->where('status', 'confirmed')
+            ->where('created_at', '>=', now()->subMonths(12))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get();
+        
+        // Activity Heatmap - Events by Day of Week and Hour
+        $activityHeatmap = Event::selectRaw('DAYOFWEEK(event_date) as day, HOUR(event_time) as hour, COUNT(*) as count')
+            ->whereNotNull('event_time')
+            ->groupBy('day', 'hour')
+            ->get()
+            ->groupBy('day')
+            ->map(function ($dayData) {
+                return $dayData->pluck('count', 'hour')->toArray();
+            });
+        
+        return view('admin.analytics', compact(
+            'totalEvents',
+            'totalAttendees',
+            'avgAttendeesPerEvent',
+            'mostActiveOrg',
+            'leastActiveOrg',
+            'peakEngagementByMonth',
+            'participationTrends',
+            'engagementByType',
+            'orgEngagementLevels',
+            'userSegmentPercentages',
+            'topEvents',
+            'lowEngagementEvents',
+            'totalSponsorship',
+            'mostSponsoredEvent',
+            'topSponsors',
+            'qrVsCashSponsorship',
+            'sponsorshipTrend',
+            'activityHeatmap'
+        ));
+    }
+
+    public function exportAnalytics(Request $request)
+    {
+        $format = $request->input('format', 'csv');
+        
+        ActivityLog::log('export_analytics', "Exported analytics in {$format} format");
+        
+        if ($format === 'csv') {
+            return $this->exportAnalyticsCSV();
+        } elseif ($format === 'pdf') {
+            return $this->exportAnalyticsPDF();
+        }
+        
+        return back()->with('error', 'Export format not supported.');
+    }
+
+    private function exportAnalyticsCSV()
+    {
+        $filename = 'engagement_analytics_' . date('Y-m-d') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename={$filename}",
+        ];
+
+        $callback = function() {
+            $file = fopen('php://output', 'w');
+            
+            // Event Engagement Overview
+            fputcsv($file, ['Event Engagement Overview']);
+            fputcsv($file, ['Metric', 'Value']);
+            fputcsv($file, ['Total Events', Event::count()]);
+            fputcsv($file, ['Total Attendees', EventParticipant::where('status', 'attended')->count()]);
+            fputcsv($file, ['Average Attendees per Event', Event::count() > 0 ? round(EventParticipant::where('status', 'attended')->count() / Event::count(), 2) : 0]);
+            fputcsv($file, []);
+            
+            // Top Performing Events
+            fputcsv($file, ['Top Performing Events']);
+            fputcsv($file, ['Event Name', 'Organization', 'Total Attendees', 'Sponsors', 'Status']);
+            $topEvents = Event::withCount(['participants' => function ($query) {
+                $query->where('status', 'attended');
+            }])
+            ->with(['organization', 'sponsorships'])
+            ->orderByDesc('participants_count')
+            ->take(10)
+            ->get();
+            
+            foreach ($topEvents as $event) {
+                fputcsv($file, [
+                    $event->title,
+                    $event->organization->name ?? 'N/A',
+                    $event->participants_count,
+                    $event->sponsorships->count(),
+                    $event->status,
+                ]);
+            }
+            fputcsv($file, []);
+            
+            // Sponsorship Analytics
+            fputcsv($file, ['Sponsorship Analytics']);
+            fputcsv($file, ['Total Sponsorship Amount', EventSponsorship::where('status', 'confirmed')->sum('amount')]);
+            fputcsv($file, ['QR-based Sponsorship', EventSponsorship::where('type', 'qr_code')->where('status', 'confirmed')->sum('amount')]);
+            fputcsv($file, ['Cash Sponsorship', EventSponsorship::where('type', 'cash')->where('status', 'confirmed')->sum('amount')]);
+            
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    private function exportAnalyticsPDF()
+    {
+        // For PDF export, you would typically use a library like DomPDF or TCPDF
+        // This is a placeholder implementation
+        return back()->with('info', 'PDF export functionality requires additional setup. Please use CSV export for now.');
+    }
 }
