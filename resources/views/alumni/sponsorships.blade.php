@@ -64,6 +64,40 @@
 
     <!-- Available Events Tab -->
     <div class="tab-content active" id="available-events">
+        <!-- Filters -->
+        <form method="GET" action="{{ route('alumni.sponsorships') }}" class="row g-3 mb-4">
+            <div class="col-md-3">
+                <label for="type" class="form-label">Event Type</label>
+                <select id="type" name="type" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="university" {{ request('type') == 'university' ? 'selected' : '' }}>University</option>
+                    <option value="organization" {{ request('type') == 'organization' ? 'selected' : '' }}>Organization</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="organization_id" class="form-label">Organization</label>
+                <select id="organization_id" name="organization_id" class="form-select">
+                    <option value="">All Organizations</option>
+                    @foreach(($organizations ?? []) as $org)
+                        <option value="{{ $org->id }}" {{ request('organization_id') == $org->id ? 'selected' : '' }}>
+                            {{ $org->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="start_date" class="form-label">Start Date</label>
+                <input type="date" id="start_date" name="start_date" value="{{ request('start_date') }}" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label for="end_date" class="form-label">End Date</label>
+                <input type="date" id="end_date" name="end_date" value="{{ request('end_date') }}" class="form-control">
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+            </div>
+        </form>
+
         <div class="alumni-sponsorship-grid">
             @forelse($events ?? [] as $event)
                 @php

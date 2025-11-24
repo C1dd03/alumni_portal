@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Announcement;
 use App\Models\EventParticipant;
 use App\Models\ActivityLog;
+use App\Models\Organization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -30,10 +31,7 @@ class AlumniController extends Controller
             ->get();
 
         $announcements = Announcement::where('status', 'active')
-            ->where(function($query) use ($user) {
-                $query->where('type', 'global')
-                      ->orWhere('organization_id', $user->organization_id);
-            })
+            ->whereIn('type', ['global', 'organization'])
             ->latest()
             ->take(5)
             ->get();
@@ -107,25 +105,45 @@ class AlumniController extends Controller
     }
 
     // Browse and Register for Events
-    public function browseEvents()
+    public function browseEvents(Request $request)
     {
-        $user = Auth::user();
-        $events = Event::where('status', 'approved')
+        $query = Event::where('status', 'approved')
             ->where('event_date', '>', now())
-            ->where(function($query) use ($user) {
-                $query->where('type', 'university')
-                      ->orWhere('organization_id', $user->organization_id);
-            })
-            ->latest()
-            ->paginate(15);
+            ->whereIn('type', ['university', 'organization'])
+            ->with('organization');
 
-        return view('alumni.browse_events', compact('events'));
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->filled('organization_id')) {
+            $query->where('organization_id', $request->organization_id);
+        }
+
+        if ($request->filled('start_date')) {
+            $query->whereDate('event_date', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('event_date', '<=', $request->end_date);
+        }
+
+        $events = $query->latest()->paginate(15)->withQueryString();
+
+        $organizations = Organization::orderBy('name')->get();
+
+        return view('alumni.browse_events', compact('events', 'organizations'));
     }
 
     public function registerForEvent($id)
     {
         $event = Event::findOrFail($id);
         $user = Auth::user();
+
+        // Only allow registration for approved upcoming events
+        if ($event->status !== 'approved' || $event->event_date <= now()) {
+            return back()->with('error', 'This event is not available for registration.');
+        }
 
         // Check if already registered
         if ($user->eventParticipations()->where('event_id', $id)->exists()) {
@@ -160,12 +178,8 @@ class AlumniController extends Controller
     // Announcements
     public function announcements()
     {
-        $user = Auth::user();
         $announcements = Announcement::where('status', 'active')
-            ->where(function($query) use ($user) {
-                $query->where('type', 'global')
-                      ->orWhere('organization_id', $user->organization_id);
-            })
+            ->whereIn('type', ['global', 'organization'])
             ->latest()
             ->paginate(15);
 
@@ -173,26 +187,39 @@ class AlumniController extends Controller
     }
 
     // Sponsorships
-    public function sponsorships()
+    public function sponsorships(Request $request)
     {
-        $user = Auth::user();
-        
         // Get events available for sponsorship
-        $events = Event::where('status', 'approved')
+        $query = Event::where('status', 'approved')
             ->where('event_date', '>', now())
-            ->where(function($query) use ($user) {
-                $query->where('type', 'university')
-                      ->orWhere('organization_id', $user->organization_id);
-            })
-            ->with('organization')
-            ->latest()
-            ->get();
+            ->whereIn('type', ['university', 'organization'])
+            ->with('organization');
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->filled('organization_id')) {
+            $query->where('organization_id', $request->organization_id);
+        }
+
+        if ($request->filled('start_date')) {
+            $query->whereDate('event_date', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('event_date', '<=', $request->end_date);
+        }
+
+        $events = $query->latest()->get();
 
         // Get user's donations (assuming we'll create this model)
         // For now, return empty collection
         $donations = collect([]);
 
-        return view('alumni.sponsorships', compact('events', 'donations'));
+        $organizations = Organization::orderBy('name')->get();
+
+        return view('alumni.sponsorships', compact('events', 'donations', 'organizations'));
     }
 
     public function storeSponsorship(Request $request, $eventId)
@@ -205,6 +232,11 @@ class AlumniController extends Controller
 
         $event = Event::findOrFail($eventId);
         $user = Auth::user();
+
+        // Only allow sponsorship for approved upcoming events
+        if ($event->status !== 'approved' || $event->event_date <= now()) {
+            return back()->with('error', 'This event is not available for sponsorship.');
+        }
 
         // Handle proof of payment upload
         if ($request->hasFile('proof_of_payment')) {
