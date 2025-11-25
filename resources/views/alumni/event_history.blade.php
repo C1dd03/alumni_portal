@@ -94,6 +94,7 @@
             @php
                 $event = $participation->event;
             @endphp
+            @if($event)
             <div class="history-event-card">
                 <div class="history-event-header">
                     <div class="event-date-indicator">
@@ -149,6 +150,7 @@
                     </div>
                 </div>
             </div>
+            @endif
         @empty
             <div class="empty-state-full">
                 <i class="bi bi-clock-history"></i>

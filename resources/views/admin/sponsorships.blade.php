@@ -177,15 +177,21 @@
                             <tr>
                                 <td>#{{ str_pad($sponsorship->id, 4, '0', STR_PAD_LEFT) }}</td>
                                 <td>
-                                    <a href="{{ route('admin.events.participants', $sponsorship->event_id) }}" class="text-decoration-none">
-                                        {{ $sponsorship->event->title }}
-                                    </a>
+                                    @if($sponsorship->event)
+                                        <a href="{{ route('admin.events.participants', $sponsorship->event_id) }}" class="text-decoration-none">
+                                            {{ $sponsorship->event->title }}
+                                        </a>
+                                    @else
+                                        <span class="text-muted">Event Deleted</span>
+                                    @endif
                                 </td>
                                 <td>
-                                    @if($sponsorship->event->organization)
+                                    @if($sponsorship->event && $sponsorship->event->organization)
                                         {{ $sponsorship->event->organization->name }}
-                                    @else
+                                    @elseif($sponsorship->event)
                                         <span class="badge bg-primary">University</span>
+                                    @else
+                                        <span class="text-muted">-</span>
                                     @endif
                                 </td>
                                 <td>
@@ -267,7 +273,13 @@
                             <img src="{{ asset('storage/' . $sponsorship->proof_of_payment) }}" alt="Proof of Payment" class="img-fluid" style="max-height: 70vh;">
                             <div class="mt-3">
                                 <p><strong>Amount:</strong> ₱{{ number_format($sponsorship->amount, 2) }}</p>
-                                <p><strong>Event:</strong> {{ $sponsorship->event->title }}</p>
+                                <p><strong>Event:</strong> 
+                                    @if($sponsorship->event)
+                                        {{ $sponsorship->event->title }}
+                                    @else
+                                        <span class="text-muted">Event Deleted</span>
+                                    @endif
+                                </p>
                                 @if($sponsorship->notes)
                                     <p><strong>Message:</strong> {{ $sponsorship->notes }}</p>
                                 @endif

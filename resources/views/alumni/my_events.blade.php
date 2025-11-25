@@ -55,8 +55,11 @@
         @forelse($registeredEvents as $participation)
             @php
                 $event = $participation->event;
-                $isPast = \Carbon\Carbon::parse($event->event_date)->isPast();
             @endphp
+            @if($event)
+                @php
+                    $isPast = \Carbon\Carbon::parse($event->event_date)->isPast();
+                @endphp
             <div class="alumni-my-event-card">
                 <div class="my-event-status">
                     @if($isPast)
@@ -115,6 +118,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         @empty
             <div class="empty-state-full">
                 <i class="bi bi-calendar-x"></i>

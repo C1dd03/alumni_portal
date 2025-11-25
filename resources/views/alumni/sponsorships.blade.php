@@ -312,6 +312,7 @@
     <div class="tab-content" id="my-donations">
         <div class="alumni-donations-list">
             @forelse($donations ?? [] as $donation)
+                @if($donation->event)
                 <div class="donation-history-card">
                     <div class="donation-card-header">
                         <div class="donation-event-info">
@@ -366,6 +367,7 @@
                         @endif
                     </div>
                 </div>
+                @endif
             @empty
                 <div class="empty-state-full">
                     <i class="bi bi-heart"></i>
