@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 
 class AdminController extends Controller
 {
@@ -771,16 +773,38 @@ class AdminController extends Controller
                     ]);
                 }
             } elseif ($type === 'events') {
-                fputcsv($file, ['Title', 'Type', 'Date', 'Venue', 'Status', 'Participants']);
-                $events = Event::withCount('participants')->get();
+                fputcsv($file, ['Event', 'Date', 'Registered', 'Attended', 'Absent', 'Late', 'Attendance Rate']);
+                $events = Event::with('participants')->get();
                 foreach ($events as $event) {
+                    $registered = $event->participants->count();
+                    $attended = $event->participants->where('status', 'attended')->count();
+                    $absent = $event->participants->where('status', 'absent')->count();
+                    $late = $event->participants->where('status', 'late')->count();
+                    $rate = $registered > 0 ? round(($attended / $registered) * 100, 2) : 0;
+
                     fputcsv($file, [
                         $event->title,
-                        $event->type,
-                        $event->event_date,
-                        $event->venue,
-                        $event->status,
-                        $event->participants_count,
+                        optional($event->event_date)->format('Y-m-d'),
+                        $registered,
+                        $attended,
+                        $absent,
+                        $late,
+                        $rate . '%',
+                    ]);
+                }
+            } elseif ($type === 'activity_logs') {
+                fputcsv($file, ['Timestamp', 'User', 'Action', 'Model Type', 'Model ID', 'Description', 'IP Address', 'User Agent']);
+                $logs = ActivityLog::with('user')->orderByDesc('created_at')->get();
+                foreach ($logs as $log) {
+                    fputcsv($file, [
+                        $log->created_at ? $log->created_at->format('Y-m-d H:i:s') : null,
+                        $log->user->name ?? 'System',
+                        $log->action,
+                        $log->model_type,
+                        $log->model_id,
+                        $log->description,
+                        $log->ip_address,
+                        $log->user_agent,
                     ]);
                 }
             }
@@ -1133,9 +1157,176 @@ class AdminController extends Controller
 
     private function exportAnalyticsPDF()
     {
-        // For PDF export, you would typically use a library like DomPDF or TCPDF
-        // This is a placeholder implementation
-        return back()->with('info', 'PDF export functionality requires additional setup. Please use CSV export for now.');
+        if (!class_exists(\Dompdf\Dompdf::class)) {
+            return back()->with('error', 'PDF export library is not installed. Please run "composer require dompdf/dompdf" and try again.');
+        }
+
+        // Event Engagement Overview
+        $totalEvents = Event::count();
+        $totalAttendees = EventParticipant::where('status', 'attended')->count();
+        $avgAttendeesPerEvent = $totalEvents > 0 ? round($totalAttendees / $totalEvents, 2) : 0;
+
+        // Most and Least Active Organizations
+        $organizationEngagement = Organization::withCount(['events', 'members'])->get();
+        $mostActiveOrg = $organizationEngagement->sortByDesc('events_count')->first();
+        $leastActiveOrg = $organizationEngagement->sortBy('events_count')->first();
+
+        // Peak Engagement by Month
+        $monthlyEngagement = EventParticipant::selectRaw('MONTH(created_at) as month, COUNT(*) as count')
+            ->whereYear('created_at', date('Y'))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get()
+            ->pluck('count', 'month')
+            ->toArray();
+
+        $peakEngagementByMonth = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $peakEngagementByMonth[] = $monthlyEngagement[$i] ?? 0;
+        }
+
+        // Participation Trends - Monthly Attendance (last 12 months)
+        $participationTrendsCollection = EventParticipant::selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month, COUNT(*) as count')
+            ->where('created_at', '>=', now()->subMonths(12))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get();
+
+        $participationTrends = $participationTrendsCollection->map(function ($row) {
+            return ['month' => $row->month, 'count' => $row->count];
+        })->toArray();
+
+        // Engagement by Event Type
+        $engagementByType = Event::selectRaw('type, COUNT(*) as count')
+            ->groupBy('type')
+            ->get();
+
+        // Organization Engagement Levels
+        $orgEngagementLevels = Organization::withCount('events')
+            ->orderByDesc('events_count')
+            ->take(10)
+            ->get();
+
+        // User Segment Engagement
+        $userSegmentEngagement = EventParticipant::join('users', 'event_participants.user_id', '=', 'users.id')
+            ->selectRaw('users.role, COUNT(*) as count')
+            ->groupBy('users.role')
+            ->get();
+
+        $totalParticipations = $userSegmentEngagement->sum('count');
+        $userSegmentPercentages = $userSegmentEngagement->mapWithKeys(function ($item) use ($totalParticipations) {
+            $percentage = $totalParticipations > 0 ? round(($item->count / $totalParticipations) * 100, 2) : 0;
+            return [$item->role => ['count' => $item->count, 'percentage' => $percentage]];
+        })->toArray();
+
+        // Top Performing Events
+        $topEventsCollection = Event::withCount([
+            'participants' => function ($query) {
+                $query->where('status', 'attended');
+            }
+        ])
+        ->with(['organization', 'sponsorships'])
+        ->orderByDesc('participants_count')
+        ->take(10)
+        ->get();
+
+        $topEvents = $topEventsCollection->map(function ($event) {
+            return [
+                'id' => $event->id,
+                'name' => $event->title,
+                'organization' => $event->organization->name ?? 'N/A',
+                'attendees' => $event->participants_count,
+                'sponsors' => $event->sponsorships->count(),
+                'status' => $event->status,
+            ];
+        })->toArray();
+
+        // Low Engagement Events
+        $lowEngagementEvents = Event::withCount([
+            'participants' => function ($query) {
+                $query->where('status', 'attended');
+            }
+        ])
+        ->having('participants_count', '<', 10)
+        ->orderBy('participants_count')
+        ->take(10)
+        ->get();
+
+        // Sponsorship Engagement Analytics
+        $totalSponsorship = EventSponsorship::where('status', 'confirmed')->sum('amount');
+        $mostSponsoredEvent = Event::withSum('sponsorships', 'amount')
+            ->orderByDesc('sponsorships_sum_amount')
+            ->first();
+
+        $topSponsors = EventSponsorship::selectRaw('sponsor_name, COUNT(*) as count, SUM(amount) as total')
+            ->where('status', 'confirmed')
+            ->groupBy('sponsor_name')
+            ->orderByDesc('total')
+            ->take(5)
+            ->get();
+
+        $qrVsCashSponsorship = [
+            'qr' => EventSponsorship::where('type', 'qr_code')->where('status', 'confirmed')->sum('amount'),
+            'cash' => EventSponsorship::where('type', 'cash')->where('status', 'confirmed')->sum('amount'),
+        ];
+
+        // Sponsorship Trend per Month (last 12 months)
+        $sponsorshipTrendCollection = EventSponsorship::selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month, SUM(amount) as total')
+            ->where('status', 'confirmed')
+            ->where('created_at', '>=', now()->subMonths(12))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get();
+
+        $sponsorshipTrend = $sponsorshipTrendCollection->map(function ($row) {
+            return ['month' => $row->month, 'total' => $row->total];
+        })->toArray();
+
+        // Activity Heatmap - Events by Day of Week and Hour
+        $activityHeatmap = Event::selectRaw('DAYOFWEEK(event_date) as day, HOUR(event_time) as hour, COUNT(*) as count')
+            ->whereNotNull('event_time')
+            ->groupBy('day', 'hour')
+            ->get()
+            ->groupBy('day')
+            ->map(function ($dayData) {
+                return $dayData->pluck('count', 'hour')->toArray();
+            });
+
+        $html = view('admin.analytics-pdf', compact(
+            'totalEvents',
+            'totalAttendees',
+            'avgAttendeesPerEvent',
+            'mostActiveOrg',
+            'leastActiveOrg',
+            'peakEngagementByMonth',
+            'participationTrends',
+            'engagementByType',
+            'orgEngagementLevels',
+            'userSegmentPercentages',
+            'topEvents',
+            'lowEngagementEvents',
+            'totalSponsorship',
+            'mostSponsoredEvent',
+            'topSponsors',
+            'qrVsCashSponsorship',
+            'sponsorshipTrend',
+            'activityHeatmap'
+        ))->render();
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+
+        $filename = 'engagement_analytics_' . date('Y-m-d') . '.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
     }
 
     // Organization Performance Reports
@@ -1453,7 +1644,115 @@ class AdminController extends Controller
 
     private function exportOrganizationReportsPDF(Request $request)
     {
-        return back()->with('info', 'PDF export functionality requires additional setup. Please use CSV export for now.');
+        if (!class_exists(\Dompdf\Dompdf::class)) {
+            return back()->with('error', 'PDF export library is not installed. Please run "composer require dompdf/dompdf" and try again.');
+        }
+
+        $query = Organization::withCount(['members', 'events'])
+            ->with('admin');
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('date_range')) {
+            $dateRange = $request->date_range;
+            $query->whereHas('events', function($q) use ($dateRange) {
+                switch($dateRange) {
+                    case 'today':
+                        $q->whereDate('event_date', today());
+                        break;
+                    case 'week':
+                        $q->whereBetween('event_date', [now()->startOfWeek(), now()->endOfWeek()]);
+                        break;
+                    case 'month':
+                        $q->whereMonth('event_date', now()->month)
+                          ->whereYear('event_date', now()->year);
+                        break;
+                    case 'year':
+                        $q->whereYear('event_date', now()->year);
+                        break;
+                }
+            });
+        }
+
+        $organizations = $query->get()->map(function($org) use ($request) {
+            $totalAttendance = EventParticipant::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'attended')->count();
+
+            $sponsorshipsQuery = EventSponsorship::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'confirmed');
+
+            if ($request->filled('funding_type')) {
+                $sponsorshipsQuery->where('type', $request->funding_type);
+            }
+
+            $totalFunds = $sponsorshipsQuery->sum('amount');
+
+            $qrFunds = EventSponsorship::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'confirmed')->where('type', 'qr_code')->sum('amount');
+            
+            $cashFunds = EventSponsorship::whereHas('event', function($q) use ($org) {
+                $q->where('organization_id', $org->id);
+            })->where('status', 'confirmed')->where('type', 'cash')->sum('amount');
+
+            $eventsScore = min(($org->events_count / 10) * 30, 30);
+            $attendanceScore = min(($totalAttendance / 100) * 30, 30);
+            $membersScore = min(($org->members_count / 50) * 20, 20);
+            $fundsScore = min(($totalFunds / 10000) * 20, 20);
+            $performanceScore = $eventsScore + $attendanceScore + $membersScore + $fundsScore;
+
+            if ($request->filled('attendance_level')) {
+                $level = $request->attendance_level;
+                if (($level === 'high' && $totalAttendance <= 50) ||
+                    ($level === 'medium' && ($totalAttendance < 20 || $totalAttendance > 50)) ||
+                    ($level === 'low' && $totalAttendance >= 20)) {
+                    return null;
+                }
+            }
+
+            $org->total_attendance = $totalAttendance;
+            $org->total_funds = $totalFunds;
+            $org->qr_funds = $qrFunds;
+            $org->cash_funds = $cashFunds;
+            $org->performance_score = $performanceScore;
+
+            return $org;
+        })->filter();
+
+        $totalOrganizations = $organizations->count();
+        $totalEvents = $organizations->sum('events_count');
+        $totalAttendance = $organizations->sum('total_attendance');
+        $totalFunds = $organizations->sum('total_funds');
+
+        $filters = $request->only(['status', 'date_range', 'event_category', 'funding_type', 'attendance_level']);
+
+        $html = view('admin.organization-reports-pdf', compact(
+            'organizations',
+            'totalOrganizations',
+            'totalEvents',
+            'totalAttendance',
+            'totalFunds',
+            'filters'
+        ))->render();
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+
+        $filename = 'organization_reports_' . date('Y-m-d') . '.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
     }
 
     public function exportOrganizationDetailReport(Request $request, $id)

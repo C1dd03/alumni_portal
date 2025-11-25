@@ -7,10 +7,10 @@
 @endsection
 
 @section('content')
-    <div class="dashboard-header">
-        <div class="d-flex justify-content-between align-items-center">
+    <div class="dashboard-header mb-4">
+        <div class="d-flex justify-content-between align-items-center w-100">
             <div>
-                <h1><i class="bi bi-bar-chart-line"></i> Participation Analytics</h1>
+                <h1 class="mb-1"><i class="bi bi-cash-coin me-2"></i> Participation Analytics</h1>
                 <p class="text-muted mb-0">Analyze member engagement and event performance</p>
             </div>
             <a href="{{ route('subadmin.reports') }}" class="btn btn-outline-secondary">
