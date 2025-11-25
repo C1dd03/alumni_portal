@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Organization;
 use App\Models\Event;
-use App\Models\Announcement;
 use App\Models\EventParticipant;
-use App\Models\ActivityLog;
 use App\Models\EventSponsorship;
+use App\Models\Announcement;
+use App\Models\ActivityLog;
+use App\Services\OrganizationSubAdminService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
@@ -342,7 +345,7 @@ class AdminController extends Controller
         $org = Organization::findOrFail($id);
         
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:organizations,name,' . $id,
             'description' => 'nullable|string',
             'category' => 'nullable|string|max:255',
             'contact_email' => 'nullable|email',
@@ -432,19 +435,16 @@ class AdminController extends Controller
             return back()->with('error', 'Cannot assign sub-admin to inactive organization.');
         }
         
-        // Remove previous sub-admin if exists
+        // Use service to handle assignment with proper sync
+        $service = new OrganizationSubAdminService();
+        
         if ($org->admin_id && $org->admin_id != $validated['sub_admin_id']) {
-            $previousSubAdmin = User::find($org->admin_id);
-            if ($previousSubAdmin) {
-                $previousSubAdmin->update(['organization_id' => null]);
-            }
+            // Replace existing sub-admin
+            $service->replaceSubAdmin($org, $subAdmin);
+        } else {
+            // Assign new sub-admin
+            $service->assignSubAdmin($org, $subAdmin);
         }
-        
-        // Assign new sub-admin
-        $org->update(['admin_id' => $validated['sub_admin_id']]);
-        $subAdmin->update(['organization_id' => $id]);
-        
-        ActivityLog::log('assign_subadmin', "Assigned sub-admin {$subAdmin->name} to organization: {$org->name}", 'Organization', $org->id);
         
         return back()->with('success', 'Sub-admin assigned successfully.');
     }
@@ -457,19 +457,15 @@ class AdminController extends Controller
             return back()->with('error', 'No sub-admin assigned to this organization.');
         }
         
-        $subAdmin = User::find($org->admin_id);
-        if ($subAdmin) {
-            $subAdmin->update(['organization_id' => null]);
-            $subAdminName = $subAdmin->name;
+        // Use service to handle unassignment with proper sync
+        $service = new OrganizationSubAdminService();
+        $success = $service->unassignSubAdmin($org);
+        
+        if ($success) {
+            return back()->with('success', 'Sub-admin unassigned successfully.');
         } else {
-            $subAdminName = 'Unknown';
+            return back()->with('error', 'Failed to unassign sub-admin.');
         }
-        
-        $org->update(['admin_id' => null]);
-        
-        ActivityLog::log('unassign_subadmin', "Unassigned sub-admin {$subAdminName} from organization: {$org->name}", 'Organization', $org->id);
-        
-        return back()->with('success', 'Sub-admin unassigned successfully.');
     }
 
     public function viewOrganizationActivity($id)
@@ -1610,5 +1606,171 @@ class AdminController extends Controller
     {
         $sponsorship = EventSponsorship::with(['event', 'event.organization', 'user', 'reviewer'])->findOrFail($id);
         return view('admin.sponsorship_detail', compact('sponsorship'));
+    }
+
+    // Trash Management - Soft Deleted Records
+    
+    public function trashedUsers()
+    {
+        $users = User::onlyTrashed()
+            ->with('organization')
+            ->latest('deleted_at')
+            ->paginate(20);
+        
+        $stats = [
+            'total_trashed' => User::onlyTrashed()->count(),
+            'trashed_alumni' => User::onlyTrashed()->where('role', 'alumni')->count(),
+            'trashed_subadmins' => User::onlyTrashed()->where('role', 'sub_admin')->count(),
+        ];
+        
+        return view('admin.trash.users', compact('users', 'stats'));
+    }
+
+    public function restoreUser($id)
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        $userName = $user->name;
+        
+        $user->restore();
+        
+        ActivityLog::log('restore_user', "Restored deleted user: {$userName}", 'User', $user->id);
+        
+        return back()->with('success', 'User restored successfully.');
+    }
+
+    public function forceDeleteUser($id)
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        $userName = $user->name;
+        
+        // Delete associated files
+        if ($user->profile_picture) {
+            Storage::disk('public')->delete($user->profile_picture);
+        }
+        
+        // Permanently delete
+        $user->forceDelete();
+        
+        ActivityLog::log('force_delete_user', "Permanently deleted user: {$userName}", 'User', $id);
+        
+        return back()->with('success', 'User permanently deleted.');
+    }
+
+    public function trashedOrganizations()
+    {
+        $organizations = Organization::onlyTrashed()
+            ->withCount(['events', 'announcements'])
+            ->with('admin')
+            ->latest('deleted_at')
+            ->paginate(20);
+        
+        $stats = [
+            'total_trashed' => Organization::onlyTrashed()->count(),
+            'total_events' => Event::whereHas('organization', function($q) {
+                $q->onlyTrashed();
+            })->count(),
+        ];
+        
+        return view('admin.trash.organizations', compact('organizations', 'stats'));
+    }
+
+    public function restoreOrganization($id)
+    {
+        $organization = Organization::onlyTrashed()->findOrFail($id);
+        $orgName = $organization->name;
+        
+        $organization->restore();
+        
+        ActivityLog::log('restore_organization', "Restored deleted organization: {$orgName}", 'Organization', $organization->id);
+        
+        return back()->with('success', 'Organization restored successfully.');
+    }
+
+    public function forceDeleteOrganization($id)
+    {
+        $organization = Organization::onlyTrashed()->findOrFail($id);
+        $orgName = $organization->name;
+        
+        // Delete associated files
+        if ($organization->logo) {
+            Storage::disk('public')->delete($organization->logo);
+        }
+        if ($organization->gcash_qr_code) {
+            Storage::disk('public')->delete($organization->gcash_qr_code);
+        }
+        
+        // Soft delete associated records (events, announcements)
+        Event::where('organization_id', $id)->delete();
+        Announcement::where('organization_id', $id)->delete();
+        
+        // Permanently delete organization
+        $organization->forceDelete();
+        
+        ActivityLog::log('force_delete_organization', "Permanently deleted organization: {$orgName}", 'Organization', $id);
+        
+        return back()->with('success', 'Organization permanently deleted.');
+    }
+
+    public function trashedEvents()
+    {
+        $events = Event::onlyTrashed()
+            ->with(['organization', 'creator'])
+            ->withCount(['participants', 'sponsorships'])
+            ->latest('deleted_at')
+            ->paginate(20);
+        
+        $stats = [
+            'total_trashed' => Event::onlyTrashed()->count(),
+            'total_participants' => EventParticipant::whereHas('event', function($q) {
+                $q->onlyTrashed();
+            })->count(),
+            'total_sponsorships' => EventSponsorship::whereHas('event', function($q) {
+                $q->onlyTrashed();
+            })->sum('amount'),
+        ];
+        
+        return view('admin.trash.events', compact('events', 'stats'));
+    }
+
+    public function restoreEvent($id)
+    {
+        $event = Event::onlyTrashed()->findOrFail($id);
+        $eventTitle = $event->title;
+        
+        $event->restore();
+        
+        ActivityLog::log('restore_event', "Restored deleted event: {$eventTitle}", 'Event', $event->id);
+        
+        return back()->with('success', 'Event restored successfully.');
+    }
+
+    public function forceDeleteEvent($id)
+    {
+        $event = Event::onlyTrashed()->findOrFail($id);
+        $eventTitle = $event->title;
+        
+        // Delete associated files
+        if ($event->gcash_qr_code) {
+            Storage::disk('public')->delete($event->gcash_qr_code);
+        }
+        
+        // Soft delete associated records
+        EventParticipant::where('event_id', $id)->delete();
+        
+        // Handle sponsorships - delete proof files
+        $sponsorships = EventSponsorship::where('event_id', $id)->get();
+        foreach ($sponsorships as $sponsorship) {
+            if ($sponsorship->proof_of_payment) {
+                Storage::disk('public')->delete($sponsorship->proof_of_payment);
+            }
+        }
+        EventSponsorship::where('event_id', $id)->delete();
+        
+        // Permanently delete event
+        $event->forceDelete();
+        
+        ActivityLog::log('force_delete_event', "Permanently deleted event: {$eventTitle}", 'Event', $id);
+        
+        return back()->with('success', 'Event permanently deleted.');
     }
 }

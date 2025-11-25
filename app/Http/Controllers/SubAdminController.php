@@ -74,7 +74,7 @@ class SubAdminController extends Controller
         }
         
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:organizations,name,' . $organization->id,
             'description' => 'nullable|string',
             'contact_email' => 'nullable|email',
             'contact_phone' => 'nullable|string',

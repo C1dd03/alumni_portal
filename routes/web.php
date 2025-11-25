@@ -11,11 +11,15 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Authentication routes
+// Authentication routes with rate limiting
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('alumni.login');
-Route::post('/login', [AuthController::class, 'login'])->name('alumni.login.submit');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1') // 5 attempts per minute
+    ->name('alumni.login.submit');
 Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('alumni.register');
-Route::post('/register', [AuthController::class, 'register'])->name('alumni.store');
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:3,1') // 3 attempts per minute
+    ->name('alumni.store');
 Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Admin routes
@@ -93,6 +97,21 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     
     // Change Password
     Route::post('/change-password', [AdminController::class, 'changePassword'])->name('change_password');
+    
+    // Trash Management (Soft Deletes)
+    Route::prefix('trash')->name('trash.')->group(function () {
+        Route::get('/users', [AdminController::class, 'trashedUsers'])->name('users');
+        Route::post('/users/{id}/restore', [AdminController::class, 'restoreUser'])->name('users.restore');
+        Route::delete('/users/{id}/force', [AdminController::class, 'forceDeleteUser'])->name('users.force_delete');
+        
+        Route::get('/organizations', [AdminController::class, 'trashedOrganizations'])->name('organizations');
+        Route::post('/organizations/{id}/restore', [AdminController::class, 'restoreOrganization'])->name('organizations.restore');
+        Route::delete('/organizations/{id}/force', [AdminController::class, 'forceDeleteOrganization'])->name('organizations.force_delete');
+        
+        Route::get('/events', [AdminController::class, 'trashedEvents'])->name('events');
+        Route::post('/events/{id}/restore', [AdminController::class, 'restoreEvent'])->name('events.restore');
+        Route::delete('/events/{id}/force', [AdminController::class, 'forceDeleteEvent'])->name('events.force_delete');
+    });
 });
 
 // Sub-Admin routes
