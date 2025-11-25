@@ -52,7 +52,7 @@ class AdminController extends Controller
         $user = User::findOrFail($id);
         
         // Policy enforcement
-        $this->authorize('approveUser', [Auth::user(), $user]);
+        $this->authorize('approveUser', $user);
         
         // Admin limitation: Cannot approve users that are already active
         if ($user->status === 'active') {
@@ -71,7 +71,7 @@ class AdminController extends Controller
         $user = User::findOrFail($id);
         
         // Policy enforcement - prevent self-deactivation
-        $this->authorize('deactivateUser', [Auth::user(), $user]);
+        $this->authorize('deactivateUser', $user);
         
         $user->update(['status' => 'deactivated']);
         
@@ -85,7 +85,7 @@ class AdminController extends Controller
         $user = User::findOrFail($id);
         
         // Policy enforcement - prevent self-deletion
-        $this->authorize('deleteUser', [Auth::user(), $user]);
+        $this->authorize('deleteUser', $user);
         
         $userName = $user->name;
         $user->delete();
@@ -100,7 +100,7 @@ class AdminController extends Controller
         $user = User::findOrFail($id);
         
         // Policy enforcement
-        $this->authorize('resetUserPassword', [Auth::user(), $user]);
+        $this->authorize('resetUserPassword', $user);
         
         $validated = $request->validate([
             'password' => 'required|string|min:8|confirmed',

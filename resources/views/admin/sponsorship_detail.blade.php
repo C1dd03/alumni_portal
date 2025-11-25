@@ -35,6 +35,10 @@
         <i class="bi bi-file-earmark-text"></i>
         <span>System Reports</span>
     </a>
+    <a href="{{ route('admin.trash.users') }}" class="nav-item">
+        <i class="bi bi-trash"></i>
+        <span>Trash Management</span>
+    </a>
     <a href="{{ route('admin.organization_reports') }}" class="nav-item">
         <i class="bi bi-bar-chart"></i>
         <span>Organization Reports</span>

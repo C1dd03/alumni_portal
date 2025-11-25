@@ -1,4 +1,57 @@
-@extends('layouts.admin')
+@extends('layouts.dashboard', ['sidebarIcon' => 'bi-shield-check', 'sidebarTitle' => 'ADMINISTRATOR'])
+
+@section('title', 'Deleted Organizations')
+
+@section('sidebar')
+    <a href="{{ route('admin.dashboard') }}" class="nav-item">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+    </a>
+    <a href="{{ route('admin.users') }}" class="nav-item">
+        <i class="bi bi-people"></i>
+        <span>User Accounts</span>
+    </a>
+    <a href="{{ route('admin.subadmins') }}" class="nav-item">
+        <i class="bi bi-person-badge"></i>
+        <span>Sub-Admin Management</span>
+    </a>
+    <a href="{{ route('admin.organizations') }}" class="nav-item">
+        <i class="bi bi-building"></i>
+        <span>Organization Management</span>
+    </a>
+    <a href="{{ route('admin.events') }}" class="nav-item">
+        <i class="bi bi-calendar-event"></i>
+        <span>Event Management</span>
+    </a>
+    <a href="{{ route('admin.announcements') }}" class="nav-item">
+        <i class="bi bi-megaphone"></i>
+        <span>Announcements</span>
+    </a>
+    <a href="{{ route('admin.sponsorships') }}" class="nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Sponsorships</span>
+    </a>
+    <a href="{{ route('admin.reports') }}" class="nav-item">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>System Reports</span>
+    </a>
+    <a href="{{ route('admin.trash.users') }}" class="nav-item active">
+        <i class="bi bi-trash"></i>
+        <span>Trash Management</span>
+    </a>
+    <a href="{{ route('admin.activity_logs') }}" class="nav-item">
+        <i class="bi bi-clock-history"></i>
+        <span>Activity Logs</span>
+    </a>
+    <a href="{{ route('admin.settings') }}" class="nav-item">
+        <i class="bi bi-gear"></i>
+        <span>Settings</span>
+    </a>
+    <a href="#" class="nav-item" data-logout>
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Logout</span>
+    </a>
+@endsection
 
 @section('content')
 <div class="container-fluid">
