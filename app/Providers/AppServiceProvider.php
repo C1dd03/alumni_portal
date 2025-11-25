@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\Event;
 use App\Models\Announcement;
 use App\Policies\SubAdminPolicy;
+use App\Policies\AdminPolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,6 +29,14 @@ class AppServiceProvider extends ServiceProvider
     {
         // Use Bootstrap views for pagination links to match existing CSS styling
         Paginator::useBootstrap();
+        
+        // Register Admin Policy Gates
+        Gate::define('approveUser', [AdminPolicy::class, 'approveUser']);
+        Gate::define('deactivateUser', [AdminPolicy::class, 'deactivateUser']);
+        Gate::define('deleteUser', [AdminPolicy::class, 'deleteUser']);
+        Gate::define('resetUserPassword', [AdminPolicy::class, 'resetUserPassword']);
+        Gate::define('approveEvent', [AdminPolicy::class, 'approveEvent']);
+        Gate::define('approveOrganization', [AdminPolicy::class, 'approveOrganization']);
         
         // Register Sub-Admin Policy Gates
         Gate::define('manage-organization', [SubAdminPolicy::class, 'manageOrganization']);

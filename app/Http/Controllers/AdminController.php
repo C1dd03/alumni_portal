@@ -48,6 +48,9 @@ class AdminController extends Controller
     {
         $user = User::findOrFail($id);
         
+        // Policy enforcement
+        $this->authorize('approveUser', [Auth::user(), $user]);
+        
         // Admin limitation: Cannot approve users that are already active
         if ($user->status === 'active') {
             return back()->with('error', 'User is already active.');
@@ -63,6 +66,10 @@ class AdminController extends Controller
     public function deactivateUser($id)
     {
         $user = User::findOrFail($id);
+        
+        // Policy enforcement - prevent self-deactivation
+        $this->authorize('deactivateUser', [Auth::user(), $user]);
+        
         $user->update(['status' => 'deactivated']);
         
         ActivityLog::log('deactivate_user', "Deactivated user: {$user->name}", 'User', $user->id);
@@ -73,6 +80,10 @@ class AdminController extends Controller
     public function deleteUser($id)
     {
         $user = User::findOrFail($id);
+        
+        // Policy enforcement - prevent self-deletion
+        $this->authorize('deleteUser', [Auth::user(), $user]);
+        
         $userName = $user->name;
         $user->delete();
         
@@ -84,6 +95,9 @@ class AdminController extends Controller
     public function resetUserPassword(Request $request, $id)
     {
         $user = User::findOrFail($id);
+        
+        // Policy enforcement
+        $this->authorize('resetUserPassword', [Auth::user(), $user]);
         
         $validated = $request->validate([
             'password' => 'required|string|min:8|confirmed',
@@ -528,6 +542,9 @@ class AdminController extends Controller
     public function approveEvent($id)
     {
         $event = Event::findOrFail($id);
+        
+        // Policy enforcement
+        $this->authorize('approveEvent', [Auth::user(), $event]);
         
         // Admin limitation: Cannot bypass event approval workflow
         if ($event->status === 'approved') {

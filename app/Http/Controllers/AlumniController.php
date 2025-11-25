@@ -141,14 +141,22 @@ class AlumniController extends Controller
         $event = Event::findOrFail($id);
         $user = Auth::user();
 
-        // Only allow registration for approved upcoming events
-        if ($event->status !== 'approved' || $event->event_date <= now()) {
+        // Only allow registration for approved upcoming events (including today)
+        if ($event->status !== 'approved' || $event->event_date->startOfDay() < now()->startOfDay()) {
             return back()->with('error', 'This event is not available for registration.');
         }
 
         // Check if already registered
         if ($user->eventParticipations()->where('event_id', $id)->exists()) {
             return back()->with('error', 'You are already registered for this event.');
+        }
+
+        // Check maximum participants limit
+        if ($event->max_participants) {
+            $currentParticipants = $event->participants()->whereIn('status', ['registered', 'attended'])->count();
+            if ($currentParticipants >= $event->max_participants) {
+                return back()->with('error', 'Sorry, this event has reached maximum capacity.');
+            }
         }
 
         EventParticipant::create([
@@ -236,8 +244,8 @@ class AlumniController extends Controller
         $event = Event::findOrFail($eventId);
         $user = Auth::user();
 
-        // Only allow sponsorship for approved upcoming events
-        if ($event->status !== 'approved' || $event->event_date <= now()) {
+        // Only allow sponsorship for approved upcoming events (including today)
+        if ($event->status !== 'approved' || $event->event_date->startOfDay() < now()->startOfDay()) {
             return back()->with('error', 'This event is not available for sponsorship.');
         }
 

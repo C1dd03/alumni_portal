@@ -68,8 +68,8 @@ class SubAdminController extends Controller
     {
         $organization = Auth::user()->organization;
         
-        // Authorization check
-        if (!Auth::user()->can('manage-organization', $organization)) {
+        // Authorization check - verify sub-admin belongs to this organization
+        if (Auth::user()->organization_id !== $organization->id) {
             abort(403, 'Unauthorized to manage this organization.');
         }
         
@@ -312,8 +312,10 @@ class SubAdminController extends Controller
         // Approved university-wide events (for viewing only)
         $approvedUniversityEvents = Event::where('type', 'university')
             ->where('status', 'approved')
-            ->where('organization_id', '!=', $organization->id)
-            ->orWhereNull('organization_id')
+            ->where(function($query) use ($organization) {
+                $query->where('organization_id', '!=', $organization->id)
+                      ->orWhereNull('organization_id');
+            })
             ->latest()
             ->take(10)
             ->get();
@@ -424,9 +426,21 @@ class SubAdminController extends Controller
 
     public function markAttendance(Request $request, $eventId, $participantId)
     {
+        $organization = Auth::user()->organization;
+        
         $participant = EventParticipant::where('event_id', $eventId)
             ->where('id', $participantId)
             ->firstOrFail();
+        
+        // Verify event belongs to sub-admin's organization
+        $event = Event::where('id', $eventId)
+            ->where('organization_id', $organization->id)
+            ->firstOrFail();
+        
+        // Verify event has already occurred or is happening today
+        if ($event->event_date->startOfDay() > now()->startOfDay()) {
+            return back()->with('error', 'Cannot mark attendance for future events.');
+        }
 
         $participant->markAsAttended();
         
