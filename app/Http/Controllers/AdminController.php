@@ -540,7 +540,7 @@ class AdminController extends Controller
         $event = Event::findOrFail($id);
         
         // Policy enforcement
-        $this->authorize('approveEvent', [Auth::user(), $event]);
+        $this->authorize('approveEvent', $event);
         
         // Admin limitation: Cannot bypass event approval workflow
         if ($event->status === 'approved') {
